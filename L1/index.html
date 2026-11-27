@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BlockMine Vault | Ключи и подписки для игр</title>
+    <meta
+      name="description"
+      content="Магазин ключей, подписок и игровых валют для любителей Minecraft-стиля, приключений и мира блоков."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="index.html" class="brand" aria-label="BlockMine Vault">
+          <span class="brand-mark">⬢</span>
+          <span>BlockMine Vault</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Основная навигация">
+          <a class="active" href="index.html">Главная</a>
+          <a href="catalog.html">Каталог</a>
+          <a href="product.html">Товар</a>
+          <a href="blog.html">Блог</a>
+          <a href="faq.html">FAQ</a>
+          <a href="about.html">О нас</a>
+        </nav>
+
+        <div class="header-actions">
+          <label class="currency-switcher" aria-label="Выбор валюты">
+            <span>Валюта</span>
+            <select data-currency-switcher>
+              <option value="RUB">₽ RUB</option>
+              <option value="KZT">₸ KZT</option>
+              <option value="USD">$ USD</option>
+            </select>
+          </label>
+          <a class="cart-pill" href="cart.html">
+            <span>Корзина</span>
+            <span class="badge" data-cart-count>0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="hero-card">
+            <div class="hero-content">
+              <span class="eyebrow">Ключи • Подписки • Миры</span>
+              <h1>Открывай новые <span>блоковые миры</span> без ограничений.</h1>
+              <p>
+                В BlockMine Vault вы покупаете не просто ключи: вы получаете быстрый старт,
+                безопасную оплату, эксклюзивные бонусы и доступ к играм, которые вдохновлены
+                духом приключений, строительства и дружбы.
+              </p>
+              <div class="actions">
+                <a href="catalog.html" class="btn btn-primary">Смотреть каталог</a>
+                <a href="product.html" class="btn btn-secondary">Популярный набор</a>
+              </div>
+              <div class="hero-stats">
+                <div class="stat">
+                  <strong>18k+</strong>
+                  <span>загруженных ключей</span>
+                </div>
+                <div class="stat">
+                  <strong>4.9/5</strong>
+                  <span>средний рейтинг</span>
+                </div>
+                <div class="stat">
+                  <strong>2 мин</strong>
+                  <span>до активации</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Топ-продаж</h2>
+            <p>Игры, которые уже захватили сердца строителей и искателей приключений.</p>
+          </div>
+
+          <div class="grid-3">
+            <article class="product-card" data-product-card data-category="sandbox" data-product-name="PixelCraft Pro" data-tags="sandbox crafting build">
+              <div class="product-image">⛏️</div>
+              <div class="product-body">
+                <div class="product-meta">
+                  <span>Sandbox</span>
+                  <span>Steam</span>
+                </div>
+                <h3>PixelCraft Pro</h3>
+                <p>Полный игровой доступ к миру с мега-режимом, режимом выживания и эксклюзивными биомами.</p>
+                <div class="product-footer">
+                  <div class="price">1490 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="pixelcraft" data-product-name="PixelCraft Pro" data-product-price="1490">Купить</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="product-card" data-product-card data-category="mmorpg" data-product-name="Emerald Horizon" data-tags="rpg adventure co-op">
+              <div class="product-image">🗡️</div>
+              <div class="product-body">
+                <div class="product-meta">
+                  <span>MMORPG</span>
+                  <span>Epic</span>
+                </div>
+                <h3>Emerald Horizon</h3>
+                <p>Режим рейдов, разборка локаций и красочная система экипировки для любителей командных сражений.</p>
+                <div class="product-footer">
+                  <div class="price">1990 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="emerald-horizon" data-product-name="Emerald Horizon" data-product-price="1990">Купить</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="product-card" data-product-card data-category="subscription" data-product-name="PixelPass Deluxe" data-tags="subscription premium access">
+              <div class="product-image">💎</div>
+              <div class="product-body">
+                <div class="product-meta">
+                  <span>Подписка</span>
+                  <span>1 месяц</span>
+                </div>
+                <h3>PixelPass Deluxe</h3>
+                <p>Подписка с режимом раннего доступа, ежедневными наградами и премиум-скинами для вашего профиля.</p>
+                <div class="product-footer">
+                  <div class="price">890 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="pixelpass" data-product-name="PixelPass Deluxe" data-product-price="890">Купить</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Рынок продавцов</h2>
+            <p>Один и тот же ключ можно купить у разных людей по своей цене.</p>
+          </div>
+
+          <div class="marketplace-layout">
+            <div class="marketplace-list" data-marketplace-list></div>
+
+            <form class="marketplace-form" data-marketplace-form>
+              <h3>Продать ключ</h3>
+              <label>
+                <span>Игра</span>
+                <input type="text" name="game" placeholder="PixelCraft Pro" required />
+              </label>
+              <label>
+                <span>Платформа</span>
+                <select name="platform" required>
+                  <option value="">Выберите</option>
+                  <option value="Steam">Steam</option>
+                  <option value="Epic">Epic</option>
+                  <option value="Xbox">Xbox</option>
+                  <option value="PlayStation">PlayStation</option>
+                </select>
+              </label>
+              <label>
+                <span>Цена</span>
+                <input type="number" name="price" min="1" step="10" placeholder="1490" required />
+              </label>
+              <label>
+                <span>Продавец</span>
+                <input type="text" name="seller" placeholder="Ваш никнейм" required />
+              </label>
+              <button class="btn btn-primary" type="submit">Разместить объявление</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Почему выбирают нас</h2>
+          </div>
+
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-icon">⚡</div>
+              <h3>Моментальная активация</h3>
+              <p>Ключи приходят в течение нескольких минут, а подписки привязываются почти мгновенно.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon">🛡️</div>
+              <h3>Проверенные продавцы</h3>
+              <p>Мы работаем только с надежными источниками и прозрачными условиями использования.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon">🎁</div>
+              <h3>Подарки и бонусы</h3>
+              <p>Каждая покупка открывает набор бонусов: скины, внутриигровая валюта или бесплатный сезонный набор.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon">💬</div>
+              <h3>Поддержка 24/7</h3>
+              <p>Наша команда помогает с активацией, возвратом и подбором идеального ключа под ваш стиль игры.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Найди мир под своё настроение</h2>
+            <p>От спокойного строительства до новых приключений.</p>
+          </div>
+
+          <div class="grid-3">
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">🧱</div>
+              <h3>Строй и исследуй</h3>
+              <p>Sandbox-игры подойдут тем, кто любит создавать свои миры и открывать новые биомы.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">⚔️</div>
+              <h3>Отправляйся в квест</h3>
+              <p>Выбирай RPG, если хочется заданий, развития персонажа и командных сражений.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">💎</div>
+              <h3>Добавь бонусов</h3>
+              <p>Подписки помогут найти дополнительные награды и события для любимых игр.</p>
+            </article>
+          </div>
+
+          <p style="margin: 24px 0 0;">
+            <a href="catalog.html" class="btn btn-secondary">Подобрать игру</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="newsletter">
+            <div>
+              <h3>Получайте новости о новых мирах</h3>
+              <p>Подпишитесь и получайте промокоды на редкие наборы и ранний доступ к новым релизам.</p>
+            </div>
+            <form class="newsletter-form">
+              <input type="email" placeholder="Введите ваш e-mail" aria-label="Email" />
+              <button class="btn btn-primary" type="button">Подписаться</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a href="index.html" class="brand" aria-label="BlockMine Vault">
+              <span class="brand-mark">⬢</span>
+              <span>BlockMine Vault</span>
+            </a>
+            <p style="color: var(--muted); margin-top: 16px; line-height: 1.7;">
+              Магазин ключей, подписок и подарочных наборов для поклонников блоковых миров, приключений и свободного строительства.
+            </p>
+          </div>
+          <div>
+            <h4>Каталог</h4>
+            <ul>
+              <li><a href="catalog.html">Все товары</a></li>
+              <li><a href="product.html">Скидочные наборы</a></li>
+              <li><a href="faq.html">Как активировать</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Компания</h4>
+            <ul>
+              <li><a href="about.html">О магазине</a></li>
+              <li><a href="blog.html">Блог</a></li>
+              <li><a href="cart.html">Корзина</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Контакты</h4>
+            <ul>
+              <li>support@blockmine-vault.ru</li>
+              <li>+7 (900) 555-61-44</li>
+              <li>ПН–ВС • 9:00–22:00</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 BlockMine Vault</span>
+          <span>Все права защищены</span>
+        </div>
+      </div>
+    </footer>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Корзина | BlockMine Vault</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="index.html" class="brand" aria-label="BlockMine Vault">
+          <span class="brand-mark">⬢</span>
+          <span>BlockMine Vault</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Основная навигация">
+          <a href="index.html">Главная</a>
+          <a href="catalog.html">Каталог</a>
+          <a href="product.html">Товар</a>
+          <a href="blog.html">Блог</a>
+          <a href="faq.html">FAQ</a>
+          <a href="about.html">О нас</a>
+        </nav>
+
+        <div class="header-actions">
+          <label class="currency-switcher" aria-label="Выбор валюты">
+            <span>Валюта</span>
+            <select data-currency-switcher>
+              <option value="RUB">₽ RUB</option>
+              <option value="KZT">₸ KZT</option>
+              <option value="USD">$ USD</option>
+            </select>
+          </label>
+          <a class="cart-pill" href="cart.html">
+            <span>Корзина</span>
+            <span class="badge" data-cart-count>0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-hero">
+        <div class="container">
+          <div class="crumbs">
+            <span>Главная</span>
+            <span>›</span>
+            <span>Корзина</span>
+          </div>
+          <h1>Корзина покупок</h1>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container page-grid">
+          <div>
+            <table class="cart-table" data-cart-table>
+              <thead>
+                <tr>
+                  <th>Товар</th>
+                  <th>Цена</th>
+                  <th>Кол-во</th>
+                  <th>Сумма</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="4">
+                    <div class="empty-state">Корзина пуста. Выбирайте ключи и подписки для новых приключений.</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="cart-summary" data-cart-summary>
+            <div class="summary-row"><span>Итого</span><span>0 ₽</span></div>
+            <button class="btn btn-primary" style="width:100%;margin-top:18px;">Перейти к оплате</button>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="split-box">
+            <h2 style="margin-top: 0;">Проверьте заказ перед оформлением</h2>
+            <p style="color: var(--muted); line-height: 1.7;">
+              Убедитесь, что выбраны нужные товары и количество. Если хотите добавить ещё игру или подписку, вернитесь в каталог — корзина сохранится в этом браузере.
+            </p>
+            <a href="catalog.html" class="btn btn-secondary">Вернуться в каталог</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a href="index.html" class="brand" aria-label="BlockMine Vault">
+              <span class="brand-mark">⬢</span>
+              <span>BlockMine Vault</span>
+            </a>
+          </div>
+          <div>
+            <h4>Каталог</h4>
+            <ul>
+              <li><a href="catalog.html">Все товары</a></li>
+              <li><a href="product.html">Товар</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Компания</h4>
+            <ul>
+              <li><a href="about.html">О нас</a></li>
+              <li><a href="blog.html">Блог</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Контакты</h4>
+            <ul>
+              <li>support@blockmine-vault.ru</li>
+              <li>+7 (900) 555-61-44</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>

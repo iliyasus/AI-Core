@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Каталог | BlockMine Vault</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="index.html" class="brand" aria-label="BlockMine Vault">
+          <span class="brand-mark">⬢</span>
+          <span>BlockMine Vault</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Основная навигация">
+          <a href="index.html">Главная</a>
+          <a class="active" href="catalog.html">Каталог</a>
+          <a href="product.html">Товар</a>
+          <a href="blog.html">Блог</a>
+          <a href="faq.html">FAQ</a>
+          <a href="about.html">О нас</a>
+        </nav>
+
+        <div class="header-actions">
+          <label class="currency-switcher" aria-label="Выбор валюты">
+            <span>Валюта</span>
+            <select data-currency-switcher>
+              <option value="RUB">₽ RUB</option>
+              <option value="KZT">₸ KZT</option>
+              <option value="USD">$ USD</option>
+            </select>
+          </label>
+          <a class="cart-pill" href="cart.html">
+            <span>Корзина</span>
+            <span class="badge" data-cart-count>0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-hero">
+        <div class="container">
+          <div class="crumbs">
+            <span>Главная</span>
+            <span>›</span>
+            <span>Каталог</span>
+          </div>
+          <h1>Каталог ключей и подписок</h1>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="catalog-tools">
+            <input id="catalogSearch" class="search-box" type="search" placeholder="Поиск по названию или жанру" aria-label="Поиск" />
+            <div class="filter-group" aria-label="Фильтры">
+              <button class="filter-pill active" data-filter="all" type="button">Все</button>
+              <button class="filter-pill" data-filter="sandbox" type="button">Sandbox</button>
+              <button class="filter-pill" data-filter="rpg" type="button">RPG</button>
+              <button class="filter-pill" data-filter="subscription" type="button">Подписки</button>
+            </div>
+          </div>
+
+          <div class="catalog-grid">
+            <article class="product-card" data-product-card data-category="sandbox" data-product-name="PixelCraft Pro" data-tags="sandbox crafting build">
+              <div class="product-image">⛏️</div>
+              <div class="product-body">
+                <div class="product-meta"><span>Sandbox</span><span>Steam</span></div>
+                <h3>PixelCraft Pro</h3>
+                <p>Постройте свой остров, исследуйте дикие биомы и соберите легендарные ресурсы.</p>
+                <div class="product-footer">
+                  <div class="price">1490 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="pixelcraft" data-product-name="PixelCraft Pro" data-product-price="1490">Купить</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="product-card" data-product-card data-category="rpg" data-product-name="Emerald Horizon" data-tags="rpg adventure co-op">
+              <div class="product-image">🗡️</div>
+              <div class="product-body">
+                <div class="product-meta"><span>RPG</span><span>Epic</span></div>
+                <h3>Emerald Horizon</h3>
+                <p>Командные рейды, боссы, редкие рунические способности и глубокий прогресс персонажа.</p>
+                <div class="product-footer">
+                  <div class="price">1990 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="emerald-horizon" data-product-name="Emerald Horizon" data-product-price="1990">Купить</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="product-card" data-product-card data-category="subscription" data-product-name="PixelPass Deluxe" data-tags="subscription premium access">
+              <div class="product-image">💎</div>
+              <div class="product-body">
+                <div class="product-meta"><span>Подписка</span><span>1 мес</span></div>
+                <h3>PixelPass Deluxe</h3>
+                <p>Ежедневные награды, бонусы за вход, премиальные наборы и доступ к закрытым событиям.</p>
+                <div class="product-footer">
+                  <div class="price">890 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="pixelpass" data-product-name="PixelPass Deluxe" data-product-price="890">Купить</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="product-card" data-product-card data-category="sandbox" data-product-name="CastleBlock Builder" data-tags="builder creative survival">
+              <div class="product-image">🏰</div>
+              <div class="product-body">
+                <div class="product-meta"><span>Creative</span><span>PC</span></div>
+                <h3>CastleBlock Builder</h3>
+                <p>Игровой набор для любителей архитектуры, креативного строительства и тихих выживалок.</p>
+                <div class="product-footer">
+                  <div class="price">1290 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="castleblock" data-product-name="CastleBlock Builder" data-product-price="1290">Купить</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="product-card" data-product-card data-category="rpg" data-product-name="Nightforge Quest" data-tags="rpg fantasy quest">
+              <div class="product-image">🔮</div>
+              <div class="product-body">
+                <div class="product-meta"><span>RPG</span><span>Quest</span></div>
+                <h3>Nightforge Quest</h3>
+                <p>Погрузитесь в скачатьовый мир с квестами, гильдиями, таинственными рунами и редкими легендарными предметами.</p>
+                <div class="product-footer">
+                  <div class="price">1690 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="nightforge" data-product-name="Nightforge Quest" data-product-price="1690">Купить</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="product-card" data-product-card data-category="subscription" data-product-name="Guild Master Pass" data-tags="subscription clan membership">
+              <div class="product-image">👑</div>
+              <div class="product-body">
+                <div class="product-meta"><span>Подписка</span><span>3 мес</span></div>
+                <h3>Guild Master Pass</h3>
+                <p>Доступ к гильдийским событиям, эксклюзивным скинам и повышенной скорости прокачки в игре.</p>
+                <div class="product-footer">
+                  <div class="price">2190 <small>₽</small></div>
+                  <button class="btn btn-primary" data-product-id="guild-master" data-product-name="Guild Master Pass" data-product-price="2190">Купить</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Как выбрать подходящий товар</h2>
+            <p>Пара деталей поможет найти вариант для вашей игровой сессии.</p>
+          </div>
+
+          <div class="grid-3">
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">🎮</div>
+              <h3>Определитесь с жанром</h3>
+              <p>Используйте фильтры, чтобы отдельно посмотреть Sandbox, RPG или подписки.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">🖥️</div>
+              <h3>Проверьте платформу</h3>
+              <p>Перед покупкой сверьте платформу и другие условия в описании выбранного товара.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">📋</div>
+              <h3>Изучите состав</h3>
+              <p>Для подписок обратите внимание на срок действия и перечисленные бонусы.</p>
+            </article>
+          </div>
+
+          <p style="margin: 24px 0 0;">
+            <a href="faq.html" class="btn btn-secondary">Открыть частые вопросы</a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a href="index.html" class="brand" aria-label="BlockMine Vault">
+              <span class="brand-mark">⬢</span>
+              <span>BlockMine Vault</span>
+            </a>
+            <p style="color: var(--muted); margin-top: 16px; line-height: 1.7;">Ключи и подписки для любимых блоковых миров.</p>
+          </div>
+          <div>
+            <h4>Каталог</h4>
+            <ul>
+              <li><a href="catalog.html">Все товары</a></li>
+              <li><a href="product.html">Популярные</a></li>
+              <li><a href="faq.html">Вопросы</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Компания</h4>
+            <ul>
+              <li><a href="about.html">О нас</a></li>
+              <li><a href="blog.html">Блог</a></li>
+              <li><a href="cart.html">Корзина</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Контакты</h4>
+            <ul>
+              <li>support@blockmine-vault.ru</li>
+              <li>+7 (900) 555-61-44</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>
