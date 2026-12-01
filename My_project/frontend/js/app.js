@@ -7,7 +7,8 @@ const state = {
   xp: 76,
   level: 4,
   secondProfession: null,
-  completedOrders: []
+  completedOrders: [],
+  tradeHistory: []
 };
 
 const titles = { overview: "Обзор", professions: "Профессии", market: "Обмен" };
@@ -22,6 +23,36 @@ function showToast(message, success = false) {
   toast.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+function renderTradeHistory() {
+  const list = document.getElementById("trade-history-list");
+  const empty = document.getElementById("empty-history");
+  if (!list || !empty) return;
+
+  list.replaceChildren();
+  state.tradeHistory.forEach(entry => {
+    const item = document.createElement("article");
+    item.className = "history-entry";
+
+    const title = document.createElement("div");
+    title.className = "history-entry-title";
+    title.textContent = entry.title;
+
+    const meta = document.createElement("div");
+    meta.className = "history-entry-meta";
+    const date = new Date(entry.timestamp);
+    meta.textContent = `${entry.partner} · ${Number.isNaN(date.getTime()) ? "Дата неизвестна" : date.toLocaleString("ru-RU")}`;
+
+    const result = document.createElement("div");
+    result.className = "history-entry-result";
+    result.textContent = entry.result;
+
+    item.append(title, meta, result);
+    list.append(item);
+  });
+
+  empty.hidden = state.tradeHistory.length !== 0;
 }
 
 function goTo(view) {
@@ -52,8 +83,8 @@ function refreshState() {
   document.querySelectorAll("[data-xp-bar]").forEach(node => node.style.width = `${state.xp}%`);
   document.querySelectorAll("[data-xp-left]").forEach(node => node.textContent = Math.max(0, 100 - state.xp));
 
-  const progress = document.querySelector('[role="progressbar"]');
-  progress.setAttribute("aria-valuenow", state.xp);
+  const progress = document.querySelector("[data-xp-progress]");
+  if (progress) progress.value = state.xp;
   document.getElementById("dashboard-unlock").textContent = state.level < 5
     ? "На 5 уровне откроется выбор второй профессии. Даже мастер своего дела не обязан справляться один."
     : state.secondProfession
@@ -107,6 +138,7 @@ function refreshState() {
       : "Ты достиг(ла) 5 уровня. Теперь можно выбрать вторую профессию.");
   }
 
+  renderTradeHistory();
   try { localStorage.setItem("craftPathsPrototype", JSON.stringify(state)); } catch (_) {}
 }
 
@@ -114,6 +146,7 @@ try {
   const saved = JSON.parse(localStorage.getItem("craftPathsPrototype"));
   if (saved && Number.isFinite(saved.herbs) && Number.isFinite(saved.xp)) Object.assign(state, saved);
   if (!Array.isArray(state.completedOrders)) state.completedOrders = [];
+  if (!Array.isArray(state.tradeHistory)) state.tradeHistory = [];
 } catch (_) {}
 refreshState();
 
@@ -171,6 +204,15 @@ function fulfillOrder(button) {
   state.coins += reward;
   const card = button.closest(".order-card");
   const orderId = card.dataset.orderId;
+  const entryTitle = card.querySelector(".order-title")?.textContent.trim() || "Завершённая сделка";
+  const entryPartner = card.querySelector(".order-meta")?.textContent.trim() || "Сосед по поселению";
+  state.tradeHistory.unshift({
+    title: entryTitle,
+    partner: entryPartner,
+    result: reward ? `Получено монет: ${reward}` : "Обмен завершён",
+    timestamp: new Date().toISOString()
+  });
+  state.tradeHistory = state.tradeHistory.slice(0, 20);
   if (orderId && !state.completedOrders.includes(orderId)) {
     state.completedOrders.push(orderId);
   }
@@ -236,3 +278,9 @@ function applyFilters() {
 
 document.getElementById("search-orders").addEventListener("input", applyFilters);
 document.getElementById("filter-orders").addEventListener("change", applyFilters);
+
+document.getElementById("clear-history").addEventListener("click", () => {
+  state.tradeHistory = [];
+  refreshState();
+  showToast("История сделок очищена.");
+});

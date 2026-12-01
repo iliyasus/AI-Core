@@ -346,6 +346,19 @@ h3 { margin: 0; font-size: 14px; }
 .inventory-count { color: var(--muted); font-weight: 750; }
 .tip-panel { background: #f0f4eb; }
 .tip-panel p { margin: 7px 0 0; color: #68776a; font-size: 10px; line-height: 1.55; }
+.trade-history { margin-top: 13px; }
+.trade-history .panel-heading { margin-bottom: 10px; }
+.trade-history-list { display: grid; gap: 8px; }
+.history-entry {
+  padding: 9px 10px;
+  border: 1px solid #ecece3;
+  border-radius: 10px;
+  background: #fafaf6;
+}
+.history-entry-title { font-size: 11px; font-weight: 750; }
+.history-entry-meta { margin-top: 4px; color: var(--muted); font-size: 9px; line-height: 1.45; }
+.history-entry-result { margin-top: 5px; color: var(--green); font-size: 9px; font-weight: 750; }
+.trade-history .empty-state { padding: 10px 0 2px; font-size: 10px; }
 .empty-state { padding: 25px 10px; color: var(--muted); text-align: center; font-size: 12px; }
 
 dialog {
