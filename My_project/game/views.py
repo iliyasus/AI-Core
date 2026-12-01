@@ -10,13 +10,23 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from .forms import RegistrationForm
-from .constants import INITIAL_INVENTORY
-from .models import Inventory, PlayerProfile, Profession, TradeOffer, TradeReceipt
+from .constants import (
+    INITIAL_INVENTORY,
+    PROFESSION_DETAILS,
+    RESOURCE_ICONS,
+    RESOURCE_PROFESSIONS,
+)
+from .models import Inventory, PlayerProfile, PlayerQuest, Profession, TradeOffer, TradeReceipt
 from .services import (
+    ActionLimitError,
     GameRuleError,
     accept_trade_offer,
     cancel_trade_offer,
+    contribute_to_settlement,
     create_trade_offer,
+    get_action_quota,
+    get_personal_quest_state,
+    get_settlement_project_state,
     perform_profession_action,
 )
 
@@ -85,15 +95,33 @@ def _state_payload(user):
             "xp": profile.xp,
             "xp_required": profile.xp_required,
             "coins": profile.coins,
+            "gathering_boost_actions": profile.gathering_boost_actions,
             "can_choose_second": profile.level >= 5 and not profile.second_profession,
         },
         "inventory": inventory,
+        "action_quota": get_action_quota(user),
+        "personal_quests": get_personal_quest_state(user),
+        "settlement_projects": get_settlement_project_state(),
         "resources": [
-            {"value": value, "label": label}
+            {
+                "value": value,
+                "label": label,
+                "icon": RESOURCE_ICONS[value],
+                "profession": RESOURCE_PROFESSIONS.get(value),
+            }
             for value, label in Inventory.Resource.choices
         ],
         "professions": [
-            {"value": value, "label": label}
+            {
+                "value": value,
+                "label": label,
+                "icon": PROFESSION_DETAILS[value]["icon"],
+                "description": PROFESSION_DETAILS[value]["description"],
+                "actions": [
+                    {"id": action, "resource": resource, "label": action_label}
+                    for action, resource, action_label in PROFESSION_DETAILS[value]["actions"]
+                ],
+            }
             for value, label in Profession.choices
         ],
         "offers": [_offer_payload(offer, user) for offer in offers],
@@ -164,16 +192,45 @@ def perform_action(request):
     action_name = data.get("action")
     try:
         result = perform_profession_action(request.user, action_name)
+    except ActionLimitError as error:
+        return _json_error(str(error), status=429)
     except GameRuleError as error:
         return _json_error(str(error))
     except (PlayerProfile.DoesNotExist, Inventory.DoesNotExist):
         return _json_error("Игровой профиль или предмет инвентаря не найден.", status=404)
 
-    if result["leveled_up"]:
-        message = f"Уровень повышен до {result['level']}!"
+    if "message" in result:
+        message = result["message"]
+    elif result["resource"] != Inventory.Resource.POTIONS:
+        resource_label = dict(Inventory.Resource.choices)[result["resource"]]
+        message = f"Добыто {result['quantity']} ед. ресурса «{resource_label}». Получено 24 опыта."
     else:
         message = "Действие выполнено. Получено 24 опыта."
+    if result["leveled_up"]:
+        message = f"Уровень повышен до {result['level']}! {message}"
+    if result["quest_reward"]:
+        message += f" Личное поручение завершено: +{result['quest_reward']} монет."
     return JsonResponse({"message": message, "leveled_up": result["leveled_up"]})
+
+
+@login_required
+@require_POST
+def contribute_project(request):
+    data = _read_json(request)
+    if data is None:
+        return _json_error("Некорректные данные запроса.")
+    try:
+        result = contribute_to_settlement(
+            request.user,
+            data.get("project_id"),
+            data.get("resource"),
+            data.get("quantity"),
+        )
+    except GameRuleError as error:
+        return _json_error(str(error))
+    except Inventory.DoesNotExist:
+        return _json_error("Игровой инвентарь не найден.", status=404)
+    return JsonResponse(result)
 
 
 @login_required
@@ -242,7 +299,17 @@ def reset_demo(request):
     profile.level = 4
     profile.xp = 76
     profile.coins = 24
-    profile.save(update_fields=("profession", "second_profession", "level", "xp", "coins"))
+    profile.gathering_boost_actions = 0
+    profile.save(
+        update_fields=(
+            "profession",
+            "second_profession",
+            "level",
+            "xp",
+            "coins",
+            "gathering_boost_actions",
+        )
+    )
 
     Inventory.objects.filter(user=request.user).delete()
     Inventory.objects.bulk_create(
@@ -253,4 +320,5 @@ def reset_demo(request):
         status=TradeOffer.Status.CANCELLED
     )
     TradeReceipt.objects.filter(user=request.user).delete()
+    PlayerQuest.objects.filter(user=request.user).update(progress=0, completed_at=None)
     return JsonResponse({"message": "Демо-состояние аккаунта сброшено."})

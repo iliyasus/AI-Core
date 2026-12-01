@@ -1,25 +1,12 @@
 const titles = { overview: "Обзор", professions: "Профессии", market: "Обмен" };
-const resourceIcons = {
-  herbs: "🌙",
-  ore: "⛰️",
-  mushrooms: "🍄",
-  potions: "🧪",
-  fish: "🐟",
-  wood: "🪵"
-};
-const resourceProfessions = {
-  herbs: "herbalist",
-  ore: "miner",
-  mushrooms: "alchemist",
-  potions: "alchemist",
-  fish: "fisher",
-  wood: "lumberjack"
-};
+const resourceIcons = {};
+const resourceProfessions = {};
 const pages = [...document.querySelectorAll(".page")];
 const navButtons = [...document.querySelectorAll(".nav-button")];
 const toast = document.getElementById("toast");
 const dialog = document.getElementById("order-dialog");
 let toastTimer;
+let quotaRefreshTimer;
 let gameState;
 
 function showToast(message, success = false) {
@@ -61,14 +48,90 @@ function setAllText(selector, value) {
   document.querySelectorAll(selector).forEach(node => { node.textContent = value; });
 }
 
-function renderInventory(inventory) {
+function renderInventory(inventory, resources) {
+  const list = document.getElementById("inventory-list");
+  list.replaceChildren(...resources.map(resource => {
+    const row = document.createElement("div");
+    row.className = "inventory-row";
+    const item = document.createElement("span");
+    item.className = "inventory-item";
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = resource.icon;
+    item.append(icon, document.createTextNode(` ${resource.label}`));
+    const count = document.createElement("span");
+    count.className = "inventory-count";
+    count.textContent = `${inventory[resource.value] || 0} шт.`;
+    row.append(item, count);
+    return row;
+  }));
   Object.entries(inventory).forEach(([resource, quantity]) => {
     setAllText(`[data-resource="${resource}"]`, quantity);
   });
 }
 
-function renderProfessionCards(profile) {
-  document.querySelectorAll(".profession-card[data-profession]").forEach(card => {
+function renderTradeOptions(resources, professions) {
+  ["offer-item", "offer-want"].forEach(id => {
+    const select = document.getElementById(id);
+    select.replaceChildren(...resources.map(resource => {
+      const option = document.createElement("option");
+      option.value = resource.value;
+      option.textContent = resource.label;
+      return option;
+    }));
+  });
+  const filter = document.getElementById("filter-orders");
+  const selected = filter.value || "all";
+  filter.replaceChildren(new Option("Все ремёсла", "all"));
+  professions.forEach(profession => {
+    filter.add(new Option(profession.label, profession.value));
+  });
+  filter.value = professions.some(profession => profession.value === selected) ? selected : "all";
+}
+
+function renderProfessionCards(profile, professions) {
+  const grid = document.getElementById("profession-grid");
+  grid.replaceChildren(...professions.map(professionInfo => {
+    const card = document.createElement("article");
+    card.className = "profession-card";
+    card.dataset.profession = professionInfo.value;
+
+    const top = document.createElement("div");
+    top.className = "profession-card-top";
+    const emblem = document.createElement("div");
+    emblem.className = "profession-emblem";
+    emblem.setAttribute("aria-hidden", "true");
+    emblem.textContent = professionInfo.icon;
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    top.append(emblem, tag);
+
+    const title = document.createElement("h2");
+    title.textContent = professionInfo.label;
+    const description = document.createElement("p");
+    description.textContent = professionInfo.description;
+    const note = document.createElement("div");
+    note.className = "lock-copy";
+
+    const chooseButton = document.createElement("button");
+    chooseButton.type = "button";
+    chooseButton.dataset.selectProfession = "";
+    chooseButton.textContent = "Выбрать профессию";
+    const actions = document.createElement("div");
+    actions.className = "profession-actions";
+    professionInfo.actions.forEach(action => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.professionAction = action.id;
+      button.className = "button secondary";
+      button.textContent = action.label;
+      actions.append(button);
+    });
+    card.append(top, title, description, note, chooseButton, actions);
+    return card;
+  }));
+
+  grid.querySelectorAll(".profession-card[data-profession]").forEach(card => {
     const profession = card.dataset.profession;
     const isPrimary = profession === profile.profession;
     const isSecondary = profession === profile.second_profession;
@@ -115,24 +178,186 @@ function renderProfessionCards(profile) {
           ? "Выбрать профессию"
           : "Пока недоступно";
 
-    const actionButton = card.querySelector("[data-profession-action]");
-    if (actionButton) {
-      actionButton.disabled = !isActive;
-      actionButton.className = isActive ? "button" : "button secondary";
-    }
+    card.querySelectorAll("[data-profession-action]").forEach(actionButton => {
+      const canPerformAction = isActive && gameState.action_quota.remaining > 0;
+      actionButton.disabled = !canPerformAction;
+      actionButton.className = canPerformAction ? "button" : "button secondary";
+    });
   });
 
   const canCraft = [profile.profession, profile.second_profession].includes("alchemist");
   const hasIngredients = gameState.inventory.herbs >= 2 && gameState.inventory.ore >= 1;
   const craftButton = document.getElementById("craft-button");
-  craftButton.disabled = !canCraft || !hasIngredients;
+  craftButton.disabled = !canCraft || !hasIngredients || gameState.action_quota.remaining === 0;
   document.getElementById("recipe-tag").textContent = canCraft ? "ДОСТУПНО" : "РЕЦЕПТ АЛХИМИКА";
   document.getElementById("recipe-tag").className = canCraft ? "tag" : "tag lock";
   document.getElementById("recipe-status").textContent = !canCraft
     ? "Рецепт доступен персонажу с профессией «Алхимик»."
     : hasIngredients
-      ? "Все компоненты есть в сумке. Можно создать зелье."
+      ? "Все компоненты есть в сумке. Зелье удвоит добычу на следующие 5 сборов."
       : "Не хватает компонентов: нужны 2 лунницы и 1 железная руда.";
+  const usePotionButton = document.getElementById("use-potion-button");
+  usePotionButton.disabled =
+    gameState.inventory.potions < 1 || profile.gathering_boost_actions > 0;
+  usePotionButton.textContent = profile.gathering_boost_actions > 0
+    ? `Зелье действует: ${profile.gathering_boost_actions} сборов`
+    : gameState.inventory.potions > 0
+      ? "Выпить зелье"
+      : "Нет зелья в сумке";
+  document.getElementById("gathering-boost-status").textContent =
+    profile.gathering_boost_actions > 0
+      ? `Усиленных сборов осталось: ${profile.gathering_boost_actions}.`
+      : `Зелий изобилия в сумке: ${gameState.inventory.potions || 0}.`;
+}
+
+function renderActionQuota(quota) {
+  clearTimeout(quotaRefreshTimer);
+  let message = `Действия с опытом за последний час: ${quota.used}/${quota.limit}. Осталось ${quota.remaining}.`;
+  if (quota.remaining === 0 && quota.next_available_at) {
+    const availableAt = new Date(quota.next_available_at);
+    const timeLabel = availableAt.toLocaleTimeString("ru-RU", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Almaty"
+    });
+    message = `Лимит ${quota.limit}/${quota.limit} достигнут. Следующее действие будет доступно в ${timeLabel}.`;
+    const delay = Math.max(1000, availableAt.getTime() - Date.now() + 1000);
+    quotaRefreshTimer = setTimeout(() => {
+      refreshState().catch(error => showToast(error.message));
+    }, delay);
+  }
+  document.querySelectorAll("[data-action-quota]").forEach(node => {
+    node.textContent = message;
+  });
+}
+
+function renderPersonalQuests(quests) {
+  const list = document.getElementById("personal-quests");
+  const cards = quests.map(quest => {
+    const card = document.createElement("article");
+    card.className = "quest-card";
+
+    const heading = document.createElement("div");
+    heading.className = "quest-heading";
+    const title = document.createElement("h3");
+    title.textContent = quest.title;
+    const status = document.createElement("span");
+    status.className = quest.completed ? "tag" : "tag lock";
+    status.textContent = quest.completed ? "ВЫПОЛНЕНО" : "В РАБОТЕ";
+    heading.append(title, status);
+
+    const description = document.createElement("p");
+    description.textContent = quest.description;
+    const progressLine = document.createElement("div");
+    progressLine.className = "quest-progress-line";
+    const progressLabel = document.createElement("span");
+    progressLabel.textContent = quest.completed
+      ? "Цель достигнута"
+      : `${quest.progress} из ${quest.goal}`;
+    const reward = document.createElement("span");
+    reward.textContent = quest.completed
+      ? "Награда получена"
+      : `Награда: ${quest.reward} монет`;
+    progressLine.append(progressLabel, reward);
+
+    const progress = document.createElement("progress");
+    progress.className = "quest-progress";
+    progress.max = quest.goal;
+    progress.value = quest.progress;
+    card.append(heading, description, progressLine, progress);
+    return card;
+  });
+  list.replaceChildren(...cards);
+}
+
+function createProjectCard(project) {
+  const card = document.createElement("article");
+  card.className = `settlement-project ${project.status}`;
+
+  const heading = document.createElement("div");
+  heading.className = "project-heading";
+  const title = document.createElement("h3");
+  title.textContent = project.title;
+  const status = document.createElement("span");
+  status.className = project.status === "locked" ? "tag lock" : "tag";
+  status.textContent = project.status === "completed"
+    ? "ЗАВЕРШЁН"
+    : project.status === "active"
+      ? "ТЕКУЩИЙ ЭТАП"
+      : "ОТКРОЕТСЯ ПОЗЖЕ";
+  heading.append(title, status);
+
+  const description = document.createElement("p");
+  description.textContent = project.description;
+  const reward = document.createElement("div");
+  reward.className = "project-reward";
+  reward.textContent = `Награда участникам: ${project.reward_coins} монет`;
+
+  const requirements = document.createElement("div");
+  requirements.className = "project-requirements";
+  project.requirements.forEach(requirement => {
+    const row = document.createElement("div");
+    row.className = "project-requirement";
+    const label = document.createElement("div");
+    label.className = "project-requirement-label";
+    label.textContent = `${resourceIcons[requirement.resource] || ""} ${requirement.label}`;
+    const count = document.createElement("span");
+    count.textContent = `${requirement.contributed} / ${requirement.required}`;
+    const progress = document.createElement("progress");
+    progress.className = "project-progress";
+    progress.max = requirement.required;
+    progress.value = requirement.contributed;
+    row.append(label, count, progress);
+
+    if (project.status === "active" && requirement.remaining > 0) {
+      const available = gameState.inventory[requirement.resource] || 0;
+      if (available > 0) {
+        const form = document.createElement("form");
+        form.className = "project-contribution-form";
+        form.dataset.projectContribution = "true";
+        form.dataset.projectId = project.id;
+        form.dataset.resource = requirement.resource;
+
+        const quantity = document.createElement("input");
+        quantity.className = "project-quantity";
+        quantity.type = "number";
+        quantity.name = "quantity";
+        quantity.min = 1;
+        quantity.max = Math.min(requirement.remaining, available);
+        quantity.value = 1;
+        quantity.required = true;
+        quantity.setAttribute("aria-label", `Количество ресурса «${requirement.label}»`);
+
+        const button = document.createElement("button");
+        button.className = "button small";
+        button.type = "submit";
+        button.textContent = "Внести";
+        form.append(quantity, button);
+        row.append(form);
+      } else {
+        const hint = document.createElement("div");
+        hint.className = "project-resource-hint";
+        hint.textContent = "Нет в сумке — можно получить через обмен.";
+        row.append(hint);
+      }
+    }
+    requirements.append(row);
+  });
+
+  card.append(heading, description, requirements, reward);
+  return card;
+}
+
+function renderSettlementProjects(projects) {
+  const list = document.getElementById("settlement-projects");
+  if (!projects.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "Проекты поселения пока не созданы.";
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...projects.map(createProjectCard));
 }
 
 function createHistoryEntry(entry) {
@@ -278,6 +503,10 @@ function applyFilters() {
 function renderState(data) {
   gameState = data;
   const profile = data.profile;
+  data.resources.forEach(resource => {
+    resourceIcons[resource.value] = resource.icon;
+    resourceProfessions[resource.value] = resource.profession;
+  });
   document.querySelector(".user-name").textContent = profile.username;
   document.querySelector(".user-rank").textContent = `${profile.profession_label} · уровень ${profile.level}`;
   document.querySelector(".avatar").textContent = profile.username.trim().charAt(0).toUpperCase();
@@ -286,7 +515,8 @@ function renderState(data) {
   setAllText("[data-coins]", profile.coins);
   setAllText("[data-xp]", profile.xp);
   setAllText("[data-xp-required]", profile.xp_required);
-  renderInventory(data.inventory);
+  renderInventory(data.inventory, data.resources);
+  renderTradeOptions(data.resources, data.professions);
 
   document.querySelectorAll("[data-xp-progress]").forEach(progress => {
     progress.max = profile.xp_required;
@@ -309,7 +539,10 @@ function renderState(data) {
     : `Накоплено ${profile.xp} из ${profile.xp_required} XP. Для уровня 5 нужно 100 XP, затем требование растёт на 50 XP за уровень.`;
   document.getElementById("primary-profession-label").textContent = profile.profession_label;
 
-  renderProfessionCards(profile);
+  renderProfessionCards(profile, data.professions);
+  renderActionQuota(data.action_quota);
+  renderPersonalQuests(data.personal_quests);
+  renderSettlementProjects(data.settlement_projects);
   renderOffers(data.offers);
   renderFeaturedOffer(data.offers);
   renderHistory(data.history);
@@ -340,21 +573,25 @@ document.querySelectorAll("[data-go]").forEach(button => {
   button.addEventListener("click", () => goTo(button.dataset.go));
 });
 
-document.querySelectorAll("[data-select-profession]").forEach(button => {
-  button.addEventListener("click", () => {
-    const profession = button.closest(".profession-card").dataset.profession;
+document.getElementById("profession-grid").addEventListener("click", event => {
+  const chooseButton = event.target.closest("[data-select-profession]");
+  if (chooseButton) {
+    const profession = chooseButton.closest(".profession-card").dataset.profession;
     mutate("/api/profession/choose/", { profession });
-  });
-});
-
-document.querySelectorAll("[data-profession-action]").forEach(button => {
-  button.addEventListener("click", () => {
-    mutate("/api/action/", { action: button.dataset.professionAction });
-  });
+    return;
+  }
+  const actionButton = event.target.closest("[data-profession-action]");
+  if (actionButton) {
+    mutate("/api/action/", { action: actionButton.dataset.professionAction });
+  }
 });
 
 document.getElementById("craft-button").addEventListener("click", () => {
   mutate("/api/action/", { action: "craft_potion" });
+});
+
+document.getElementById("use-potion-button").addEventListener("click", () => {
+  mutate("/api/action/", { action: "use_potion" });
 });
 
 document.getElementById("reset-demo").addEventListener("click", () => {
@@ -388,6 +625,17 @@ document.getElementById("order-form").addEventListener("submit", async event => 
   } catch (error) {
     showToast(error.message);
   }
+});
+
+document.getElementById("settlement-projects").addEventListener("submit", event => {
+  const form = event.target.closest("[data-project-contribution]");
+  if (!form) return;
+  event.preventDefault();
+  mutate("/api/projects/contribute/", {
+    project_id: Number(form.dataset.projectId),
+    resource: form.dataset.resource,
+    quantity: Number(form.elements.quantity.value)
+  });
 });
 
 document.getElementById("market-list").addEventListener("click", event => {

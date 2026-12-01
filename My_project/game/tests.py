@@ -1,10 +1,23 @@
 import json
+from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from django.utils import timezone
 from django.urls import reverse
 
-from .models import Inventory, Profession, TradeOffer, TradeReceipt
+from .models import (
+    Inventory,
+    PlayerProfile,
+    PlayerQuest,
+    Profession,
+    ProfessionAction,
+    ProjectRequirement,
+    SettlementContribution,
+    SettlementProject,
+    TradeOffer,
+    TradeReceipt,
+)
 
 
 class GameApiTests(TestCase):
@@ -34,6 +47,21 @@ class GameApiTests(TestCase):
         self.assertEqual(state.status_code, 200)
         self.assertEqual(state.json()["inventory"]["herbs"], 5)
         self.assertEqual(state.json()["profile"]["profession"], Profession.HERBALIST)
+        self.assertEqual(state.json()["action_quota"]["remaining"], 5)
+        self.assertEqual(len(state.json()["settlement_projects"]), 4)
+        self.assertEqual(len(state.json()["professions"]), 10)
+        self.assertEqual(len(state.json()["resources"]), 24)
+        self.assertTrue(
+            all(len(profession["actions"]) >= 2 for profession in state.json()["professions"])
+        )
+        fisher = next(
+            profession
+            for profession in state.json()["professions"]
+            if profession["value"] == Profession.FISHER
+        )
+        self.assertEqual(len(fisher["actions"]), 4)
+        self.assertEqual(state.json()["settlement_projects"][0]["status"], "active")
+        self.assertEqual(len(state.json()["personal_quests"]), 2)
 
     def test_registration_creates_a_profile_and_initial_inventory(self):
         self.client.logout()
@@ -53,15 +81,88 @@ class GameApiTests(TestCase):
         player = User.objects.get(username="new-player")
         self.assertEqual(player.player_profile.profession, Profession.FISHER)
         self.assertEqual(self.quantity(player, Inventory.Resource.FISH), 5)
+        self.assertEqual(PlayerQuest.objects.filter(user=player).count(), 2)
 
     def test_profession_action_persists_inventory_and_xp(self):
         response = self.post_json(reverse("perform_action"), {"action": "gather_herbs"})
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), 6)
+        self.assertIn("Добыто 5 ед.", response.json()["message"])
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), 10)
         self.owner_profile.refresh_from_db()
         self.assertEqual(self.owner_profile.level, 5)
         self.assertEqual(self.owner_profile.xp, 0)
+
+    def test_new_professions_gather_their_configured_resources(self):
+        self.owner_profile.profession = Profession.LUMBERJACK
+        self.owner_profile.save(update_fields=("profession",))
+
+        for action, resource in (
+            ("cut_oak", Inventory.Resource.OAK_WOOD),
+            ("cut_birch", Inventory.Resource.BIRCH_WOOD),
+        ):
+            response = self.post_json(reverse("perform_action"), {"action": action})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(self.quantity(self.owner, resource), 5)
+
+        self.owner_profile.refresh_from_db()
+        self.owner_profile.second_profession = Profession.FISHER
+        self.owner_profile.save(update_fields=("second_profession",))
+        response = self.post_json(reverse("perform_action"), {"action": "catch_salmon"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.SALMON), 5)
+        offer_response = self.post_json(
+            reverse("offers"),
+            {
+                "offered_resource": Inventory.Resource.OAK_WOOD,
+                "offered_quantity": 2,
+                "wanted_resource": Inventory.Resource.SALMON,
+                "wanted_quantity": 1,
+            },
+        )
+        self.assertEqual(offer_response.status_code, 201)
+
+    def test_gathering_potion_doubles_exactly_five_actions(self):
+        self.owner_profile.second_profession = Profession.ALCHEMIST
+        self.owner_profile.save(update_fields=("second_profession",))
+
+        potion_response = self.post_json(
+            reverse("perform_action"),
+            {"action": "use_potion"},
+        )
+        self.assertEqual(potion_response.status_code, 200)
+        self.assertIn("следующие 5 сборов", potion_response.json()["message"])
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.POTIONS), 0)
+
+        for _ in range(5):
+            response = self.post_json(
+                reverse("perform_action"),
+                {"action": "gather_herbs"},
+            )
+            self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), 55)
+        self.owner_profile.refresh_from_db()
+        self.assertEqual(self.owner_profile.gathering_boost_actions, 0)
+
+        ProfessionAction.objects.filter(user=self.owner).delete()
+        response = self.post_json(
+            reverse("perform_action"),
+            {"action": "gather_herbs"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), 60)
+
+    def test_gathering_potion_cannot_be_used_twice_while_active(self):
+        first_use = self.post_json(reverse("perform_action"), {"action": "use_potion"})
+        second_use = self.post_json(reverse("perform_action"), {"action": "use_potion"})
+
+        self.assertEqual(first_use.status_code, 200)
+        self.assertEqual(second_use.status_code, 400)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.POTIONS), 0)
+        self.owner_profile.refresh_from_db()
+        self.assertEqual(self.owner_profile.gathering_boost_actions, 5)
 
     def test_second_profession_unlocks_at_level_five(self):
         locked_response = self.post_json(
@@ -148,3 +249,137 @@ class GameApiTests(TestCase):
         self.assertEqual(self.quantity(self.neighbor, Inventory.Resource.FISH), 5)
         offer.refresh_from_db()
         self.assertEqual(offer.status, TradeOffer.Status.OPEN)
+
+    def test_action_limit_is_five_per_rolling_hour_and_shared_with_crafting(self):
+        self.owner_profile.level = 5
+        self.owner_profile.second_profession = Profession.ALCHEMIST
+        self.owner_profile.save(update_fields=("level", "second_profession"))
+
+        for action in ["gather_herbs"] * 4 + ["craft_potion"]:
+            response = self.post_json(reverse("perform_action"), {"action": action})
+            self.assertEqual(response.status_code, 200)
+
+        profile_before_limit = PlayerProfile.objects.get(user=self.owner)
+        herbs_before_limit = self.quantity(self.owner, Inventory.Resource.HERBS)
+        blocked_response = self.post_json(
+            reverse("perform_action"),
+            {"action": "gather_herbs"},
+        )
+
+        self.assertEqual(blocked_response.status_code, 429)
+        self.assertIn("5 действий с опытом за час", blocked_response.json()["error"])
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), herbs_before_limit)
+        profile_after_limit = PlayerProfile.objects.get(user=self.owner)
+        self.assertEqual(profile_after_limit.xp, profile_before_limit.xp)
+        self.assertEqual(ProfessionAction.objects.filter(user=self.owner).count(), 5)
+        craftsman_quest = PlayerQuest.objects.get(user=self.owner, key="craftsman")
+        self.assertIsNotNone(craftsman_quest.completed_at)
+        self.assertEqual(PlayerProfile.objects.get(user=self.owner).coins, 44)
+        quota = self.client.get(reverse("api_state")).json()["action_quota"]
+        self.assertEqual(quota["used"], 5)
+        self.assertEqual(quota["remaining"], 0)
+
+    def test_action_limit_releases_actions_after_one_hour(self):
+        for _ in range(5):
+            response = self.post_json(
+                reverse("perform_action"),
+                {"action": "gather_herbs"},
+            )
+            self.assertEqual(response.status_code, 200)
+
+        ProfessionAction.objects.filter(user=self.owner).update(
+            created_at=timezone.now() - timedelta(hours=1, seconds=1)
+        )
+
+        response = self.post_json(
+            reverse("perform_action"),
+            {"action": "gather_herbs"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(ProfessionAction.objects.filter(user=self.owner).count(), 1)
+
+    def test_settlement_project_is_shared_and_rewards_its_contributors(self):
+        project = SettlementProject.objects.get(slug="old-bridge")
+        ProjectRequirement.objects.filter(
+            project=project,
+            resource=Inventory.Resource.WOOD,
+        ).update(quantity=1)
+        ProjectRequirement.objects.filter(
+            project=project,
+            resource=Inventory.Resource.ORE,
+        ).update(quantity=1)
+
+        owner_contribution = self.post_json(
+            reverse("contribute_project"),
+            {
+                "project_id": project.pk,
+                "resource": Inventory.Resource.WOOD,
+                "quantity": 1,
+            },
+        )
+        self.assertEqual(owner_contribution.status_code, 200)
+        self.client.force_login(self.neighbor)
+        neighbor_contribution = self.post_json(
+            reverse("contribute_project"),
+            {
+                "project_id": project.pk,
+                "resource": Inventory.Resource.ORE,
+                "quantity": 1,
+            },
+        )
+
+        self.assertEqual(neighbor_contribution.status_code, 200)
+        self.assertTrue(neighbor_contribution.json()["project_completed"])
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.WOOD), 4)
+        self.assertEqual(self.quantity(self.neighbor, Inventory.Resource.ORE), 1)
+        self.assertEqual(PlayerProfile.objects.get(user=self.owner).coins, 39)
+        self.assertEqual(PlayerProfile.objects.get(user=self.neighbor).coins, 39)
+        self.assertEqual(
+            SettlementContribution.objects.filter(project=project).count(),
+            2,
+        )
+        project.refresh_from_db()
+        self.assertIsNotNone(project.completed_at)
+        projects = self.client.get(reverse("api_state")).json()["settlement_projects"]
+        self.assertEqual(
+            [item["status"] for item in projects],
+            ["completed", "active", "locked", "locked"],
+        )
+
+    def test_settlement_rejects_unneeded_resources_without_spending_them(self):
+        response = self.post_json(
+            reverse("contribute_project"),
+            {
+                "project_id": SettlementProject.objects.get(order=1).pk,
+                "resource": Inventory.Resource.MUSHROOMS,
+                "quantity": 1,
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.MUSHROOMS), 2)
+        self.assertEqual(SettlementContribution.objects.filter(user=self.owner).count(), 0)
+
+    def test_personal_village_quest_rewards_three_contributions(self):
+        project = SettlementProject.objects.get(order=1)
+        ProjectRequirement.objects.filter(
+            project=project,
+            resource=Inventory.Resource.WOOD,
+        ).update(quantity=3)
+
+        for _ in range(3):
+            response = self.post_json(
+                reverse("contribute_project"),
+                {
+                    "project_id": project.pk,
+                    "resource": Inventory.Resource.WOOD,
+                    "quantity": 1,
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+
+        quest = PlayerQuest.objects.get(user=self.owner, key="helper")
+        self.assertIsNotNone(quest.completed_at)
+        self.assertEqual(quest.progress, 3)
+        self.assertEqual(PlayerProfile.objects.get(user=self.owner).coins, 49)

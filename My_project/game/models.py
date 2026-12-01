@@ -10,6 +10,11 @@ class Profession(models.TextChoices):
     ALCHEMIST = "alchemist", "Алхимик"
     FISHER = "fisher", "Рыбак"
     LUMBERJACK = "lumberjack", "Лесоруб"
+    FARMER = "farmer", "Фермер"
+    HUNTER = "hunter", "Охотник"
+    MASON = "mason", "Каменщик"
+    WEAVER = "weaver", "Ткач"
+    COOK = "cook", "Повар"
 
 
 class PlayerProfile(models.Model):
@@ -19,6 +24,7 @@ class PlayerProfile(models.Model):
     level = models.PositiveIntegerField(default=4)
     xp = models.PositiveIntegerField(default=76)
     coins = models.PositiveIntegerField(default=24)
+    gathering_boost_actions = models.PositiveSmallIntegerField(default=0)
 
     @property
     def xp_required(self):
@@ -33,9 +39,27 @@ class Inventory(models.Model):
         HERBS = "herbs", "Лунницы"
         ORE = "ore", "Железная руда"
         MUSHROOMS = "mushrooms", "Лесные грибы"
-        POTIONS = "potions", "Малые зелья"
+        POTIONS = "potions", "Зелья изобилия"
         FISH = "fish", "Рыба"
+        SALMON = "salmon", "Лосось"
+        TROUT = "trout", "Форель"
+        SHELLS = "shells", "Ракушки"
         WOOD = "wood", "Древесина"
+        OAK_WOOD = "oak_wood", "Дубовые брёвна"
+        BIRCH_WOOD = "birch_wood", "Берёзовые брёвна"
+        COAL = "coal", "Уголь"
+        MANDRAKE = "mandrake", "Мандрагора"
+        CRYSTALS = "crystals", "Кристаллы"
+        GRAIN = "grain", "Зерно"
+        VEGETABLES = "vegetables", "Овощи"
+        MEAT = "meat", "Дичь"
+        HIDES = "hides", "Шкуры"
+        STONE = "stone", "Камень"
+        CLAY = "clay", "Глина"
+        WOOL = "wool", "Шерсть"
+        FLAX = "flax", "Лён"
+        BERRIES = "berries", "Ягоды"
+        EGGS = "eggs", "Яйца"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="inventory")
     resource = models.CharField(max_length=16, choices=Resource.choices)
@@ -49,6 +73,72 @@ class Inventory(models.Model):
 
     def __str__(self):
         return f"{self.user.username}: {self.get_resource_display()} x{self.quantity}"
+
+
+class ProfessionAction(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profession_actions")
+    action = models.CharField(max_length=32)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=("user", "created_at"), name="action_user_time_idx"),
+        ]
+
+
+class PlayerQuest(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="player_quests")
+    key = models.CharField(max_length=32)
+    progress = models.PositiveSmallIntegerField(default=0)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("user", "key"), name="unique_player_quest"),
+        ]
+
+
+class SettlementProject(models.Model):
+    slug = models.SlugField(max_length=40, unique=True)
+    title = models.CharField(max_length=100)
+    description = models.TextField()
+    order = models.PositiveSmallIntegerField(unique=True)
+    reward_coins = models.PositiveSmallIntegerField(default=0)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("order",)
+
+    def __str__(self):
+        return self.title
+
+
+class ProjectRequirement(models.Model):
+    project = models.ForeignKey(SettlementProject, on_delete=models.CASCADE, related_name="requirements")
+    resource = models.CharField(max_length=16, choices=Inventory.Resource.choices)
+    quantity = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("project", "resource"), name="unique_project_resource_requirement"),
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="project_requirement_quantity_positive"),
+        ]
+
+
+class SettlementContribution(models.Model):
+    project = models.ForeignKey(SettlementProject, on_delete=models.CASCADE, related_name="contributions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="settlement_contributions")
+    resource = models.CharField(max_length=16, choices=Inventory.Resource.choices)
+    quantity = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=("project", "resource"), name="settle_contrib_proj_res_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="settlement_contribution_quantity_positive"),
+        ]
 
 
 class TradeOffer(models.Model):
