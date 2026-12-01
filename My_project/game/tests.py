@@ -44,9 +44,14 @@ class GameApiTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, 'id="csrf-token-form"')
         self.assertContains(page, "/static/js/app.js")
+        self.assertContains(page, "<title>Пути ремесла</title>")
+        self.assertNotContains(page, 'id="reset-demo"')
         self.assertEqual(state.status_code, 200)
         self.assertEqual(state.json()["inventory"]["herbs"], 5)
         self.assertEqual(state.json()["profile"]["profession"], Profession.HERBALIST)
+        self.assertEqual(state.json()["profile"]["level"], 1)
+        self.assertEqual(state.json()["profile"]["xp"], 0)
+        self.assertEqual(state.json()["profile"]["xp_required"], 100)
         self.assertEqual(state.json()["action_quota"]["remaining"], 5)
         self.assertEqual(len(state.json()["settlement_projects"]), 4)
         self.assertEqual(len(state.json()["professions"]), 10)
@@ -80,6 +85,8 @@ class GameApiTests(TestCase):
         self.assertRedirects(response, reverse("game"))
         player = User.objects.get(username="new-player")
         self.assertEqual(player.player_profile.profession, Profession.FISHER)
+        self.assertEqual(player.player_profile.level, 1)
+        self.assertEqual(player.player_profile.xp, 0)
         self.assertEqual(self.quantity(player, Inventory.Resource.FISH), 5)
         self.assertEqual(PlayerQuest.objects.filter(user=player).count(), 2)
 
@@ -90,8 +97,8 @@ class GameApiTests(TestCase):
         self.assertIn("Добыто 5 ед.", response.json()["message"])
         self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), 10)
         self.owner_profile.refresh_from_db()
-        self.assertEqual(self.owner_profile.level, 5)
-        self.assertEqual(self.owner_profile.xp, 0)
+        self.assertEqual(self.owner_profile.level, 1)
+        self.assertEqual(self.owner_profile.xp, 24)
 
     def test_new_professions_gather_their_configured_resources(self):
         self.owner_profile.profession = Profession.LUMBERJACK

@@ -16,7 +16,7 @@ from .constants import (
     RESOURCE_ICONS,
     RESOURCE_PROFESSIONS,
 )
-from .models import Inventory, PlayerProfile, PlayerQuest, Profession, TradeOffer, TradeReceipt
+from .models import Inventory, PlayerProfile, Profession, TradeOffer, TradeReceipt
 from .services import (
     ActionLimitError,
     GameRuleError,
@@ -287,38 +287,3 @@ def cancel_offer(request, offer_id):
 def clear_history(request):
     TradeReceipt.objects.filter(user=request.user).delete()
     return JsonResponse({"message": "История сделок очищена для вашего аккаунта."})
-
-
-@login_required
-@require_POST
-@transaction.atomic
-def reset_demo(request):
-    profile = PlayerProfile.objects.select_for_update().get(user=request.user)
-    profile.profession = Profession.HERBALIST
-    profile.second_profession = ""
-    profile.level = 4
-    profile.xp = 76
-    profile.coins = 24
-    profile.gathering_boost_actions = 0
-    profile.save(
-        update_fields=(
-            "profession",
-            "second_profession",
-            "level",
-            "xp",
-            "coins",
-            "gathering_boost_actions",
-        )
-    )
-
-    Inventory.objects.filter(user=request.user).delete()
-    Inventory.objects.bulk_create(
-        Inventory(user=request.user, resource=resource, quantity=quantity)
-        for resource, quantity in INITIAL_INVENTORY.items()
-    )
-    TradeOffer.objects.filter(owner=request.user, status=TradeOffer.Status.OPEN).update(
-        status=TradeOffer.Status.CANCELLED
-    )
-    TradeReceipt.objects.filter(user=request.user).delete()
-    PlayerQuest.objects.filter(user=request.user).update(progress=0, completed_at=None)
-    return JsonResponse({"message": "Демо-состояние аккаунта сброшено."})

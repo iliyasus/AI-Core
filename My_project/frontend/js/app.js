@@ -594,11 +594,6 @@ document.getElementById("use-potion-button").addEventListener("click", () => {
   mutate("/api/action/", { action: "use_potion" });
 });
 
-document.getElementById("reset-demo").addEventListener("click", () => {
-  if (!window.confirm("Сбросить прогресс этого аккаунта и вернуть начальные ресурсы?")) return;
-  mutate("/api/demo/reset/", {}, "Состояние аккаунта сброшено.");
-});
-
 document.getElementById("open-order").addEventListener("click", () => dialog.showModal());
 document.getElementById("close-dialog").addEventListener("click", () => dialog.close());
 document.getElementById("cancel-dialog").addEventListener("click", () => dialog.close());

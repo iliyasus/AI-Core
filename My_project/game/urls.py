@@ -12,5 +12,4 @@ urlpatterns = [
     path("api/offers/<int:offer_id>/accept/", views.accept_offer, name="accept_offer"),
     path("api/offers/<int:offer_id>/cancel/", views.cancel_offer, name="cancel_offer"),
     path("api/history/clear/", views.clear_history, name="clear_history"),
-    path("api/demo/reset/", views.reset_demo, name="reset_demo"),
 ]

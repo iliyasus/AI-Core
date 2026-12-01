@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4ed">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <title>Пути ремесла — прототип</title>
+  <title>Пути ремесла</title>
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
@@ -19,18 +19,17 @@
         <button class="nav-button" type="button" data-view="professions"><span class="nav-icon" aria-hidden="true">✿</span>Профессии</button>
         <button class="nav-button" type="button" data-view="market"><span class="nav-icon" aria-hidden="true">⇄</span>Обмен</button>
       </nav>
-      <button class="reset-button" id="reset-demo" type="button">Сбросить демо-состояние</button>
       <div class="sidebar-note">
         <strong>В Миролесье каждый нужен</strong>
         <p>Осваивай своё ремесло, помогай соседям и расти вместе с поселением.</p>
       </div>
       <div class="user-chip">
         <div class="avatar" aria-hidden="true">B</div>
-        <div><div class="user-name">Balabay Iliyas</div><div class="user-rank">Травник · уровень <span data-level>4</span></div></div>
+        <div><div class="user-name">Balabay Iliyas</div><div class="user-rank">Травник · уровень <span data-level>1</span></div></div>
       </div>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
-        <button class="reset-button" type="submit">Выйти из аккаунта</button>
+        <button class="sidebar-action" type="submit">Выйти из аккаунта</button>
       </form>
     </aside>
 
@@ -68,7 +67,7 @@
           <div class="stat-card"><div class="stat-icon" aria-hidden="true">🐟</div><div><div class="stat-value" data-fish data-resource="fish">5</div><div class="stat-label">Рыба</div></div></div>
           <div class="stat-card"><div class="stat-icon" aria-hidden="true">🪵</div><div><div class="stat-value" data-wood data-resource="wood">5</div><div class="stat-label">Древесина</div></div></div>
           <div class="stat-card"><div class="stat-icon" aria-hidden="true">⚗</div><div><div class="stat-value" data-potions data-resource="potions">1</div><div class="stat-label">Зелья изобилия</div></div></div>
-          <div class="stat-card"><div class="stat-icon" aria-hidden="true">✧</div><div><div class="stat-value"><span data-level>4</span> ур.</div><div class="stat-label">Путь <span id="primary-profession-label">травника</span></div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">✧</div><div><div class="stat-value"><span data-level>1</span> ур.</div><div class="stat-label">Путь <span id="primary-profession-label">травника</span></div></div></div>
         </div>
 
         <div class="content-grid mission-grid">
@@ -98,8 +97,8 @@
               <div class="request-person"><div class="person-avatar" aria-hidden="true">⇄</div><div><div class="request-title">Загрузка предложений…</div><div class="request-caption"></div></div></div>
               <button class="button small" type="button" data-go="market">Открыть доску</button>
             </div>
-            <div class="progress-head"><strong id="level-progress-label">До следующего уровня</strong><span><span data-xp>76</span> / <span data-xp-required>100</span> опыта</span></div>
-            <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="76" max="100"><span data-xp>76</span>%</progress>
+            <div class="progress-head"><strong id="level-progress-label">До следующего уровня</strong><span><span data-xp>0</span> / <span data-xp-required>100</span> опыта</span></div>
+            <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="0" max="100"><span data-xp>0</span>%</progress>
             <div class="action-quota" data-action-quota aria-live="polite"></div>
             <div class="next-unlock"><span class="unlock-icon" aria-hidden="true">✧</span><span id="dashboard-unlock">На 5 уровне откроется выбор второй профессии.</span></div>
           </section>
@@ -119,15 +118,15 @@
             <h1 id="professions-title">Профессии поселения</h1>
             <p class="page-subtitle">Начни с одного ремесла. Когда наберёшься опыта, сможешь освоить ещё одно — но мастера всё равно сильнее вместе.</p>
           </div>
-          <span class="coin-pill">Твой уровень: <span data-level>4</span></span>
+          <span class="coin-pill">Твой уровень: <span data-level>1</span></span>
         </div>
 
         <div class="level-callout">
           <span class="callout-icon" aria-hidden="true">✧</span>
-          <div><strong id="level-callout-title">Следующая ступень — новый путь</strong><p id="level-callout-copy">На 5 уровне можно выбрать дополнительную профессию.</p></div>
+          <div><strong id="level-callout-title">Начни ремесленный путь</strong><p id="level-callout-copy">Развивай профессию и набирай опыт.</p></div>
         </div>
-        <div class="progress-head"><strong>Опыт до следующего уровня</strong><span><span data-xp>76</span> / <span data-xp-required>100</span> XP</span></div>
-        <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="76" max="100"></progress>
+        <div class="progress-head"><strong>Опыт до следующего уровня</strong><span><span data-xp>0</span> / <span data-xp-required>100</span> XP</span></div>
+        <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="0" max="100"></progress>
         <div class="action-quota" data-action-quota aria-live="polite"></div>
 
         <div class="profession-grid" id="profession-grid"></div>

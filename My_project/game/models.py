@@ -21,8 +21,8 @@ class PlayerProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="player_profile")
     profession = models.CharField(max_length=20, choices=Profession.choices, default=Profession.HERBALIST)
     second_profession = models.CharField(max_length=20, choices=Profession.choices, blank=True, default="")
-    level = models.PositiveIntegerField(default=4)
-    xp = models.PositiveIntegerField(default=76)
+    level = models.PositiveIntegerField(default=1)
+    xp = models.PositiveIntegerField(default=0)
     coins = models.PositiveIntegerField(default=24)
     gathering_boost_actions = models.PositiveSmallIntegerField(default=0)
 
