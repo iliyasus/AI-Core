@@ -2,6 +2,8 @@ const state = {
   herbs: 5,
   ore: 2,
   mushrooms: 2,
+  fish: 5,
+  wood: 5,
   potions: 1,
   coins: 24,
   xp: 76,
@@ -16,6 +18,10 @@ const pages = [...document.querySelectorAll(".page")];
 const navButtons = [...document.querySelectorAll(".nav-button")];
 const toast = document.getElementById("toast");
 let toastTimer;
+
+function xpRequiredForNextLevel(level) {
+  return 100 + Math.max(0, level - 4) * 50;
+}
 
 document.getElementById("reset-demo").addEventListener("click", () => {
   if (!window.confirm("Сбросить весь прогресс и вернуть исходное состояние прототипа?")) return;
@@ -82,15 +88,22 @@ function refreshState() {
   document.querySelectorAll("[data-herbs]").forEach(node => node.textContent = state.herbs);
   document.querySelectorAll("[data-ore]").forEach(node => node.textContent = state.ore);
   document.querySelectorAll("[data-mushrooms]").forEach(node => node.textContent = state.mushrooms);
+  document.querySelectorAll("[data-fish]").forEach(node => node.textContent = state.fish);
+  document.querySelectorAll("[data-wood]").forEach(node => node.textContent = state.wood);
   document.querySelectorAll("[data-potions]").forEach(node => node.textContent = state.potions);
   document.querySelectorAll("[data-coins]").forEach(node => node.textContent = state.coins);
   document.querySelectorAll("[data-level]").forEach(node => node.textContent = state.level);
   document.querySelectorAll("[data-xp]").forEach(node => node.textContent = state.xp);
-  document.querySelectorAll("[data-xp-bar]").forEach(node => node.style.width = `${state.xp}%`);
-  document.querySelectorAll("[data-xp-left]").forEach(node => node.textContent = Math.max(0, 100 - state.xp));
+  const xpRequired = xpRequiredForNextLevel(state.level);
+  document.querySelectorAll("[data-xp-required]").forEach(node => node.textContent = xpRequired);
+  document.querySelectorAll("[data-xp-bar]").forEach(node => node.style.width = `${state.xp / xpRequired * 100}%`);
+  document.querySelectorAll("[data-xp-left]").forEach(node => node.textContent = Math.max(0, xpRequired - state.xp));
 
   const progress = document.querySelector("[data-xp-progress]");
-  if (progress) progress.value = state.xp;
+  if (progress) {
+    progress.max = xpRequired;
+    progress.value = state.xp;
+  }
   document.getElementById("dashboard-unlock").textContent = state.level < 5
     ? "На 5 уровне откроется выбор второй профессии. Даже мастер своего дела не обязан справляться один."
     : state.secondProfession
@@ -119,12 +132,16 @@ function refreshState() {
     card.classList.toggle("chosen", isChosen);
     const tag = card.querySelector(".tag");
     tag.className = isUnlocked ? "tag" : "tag lock";
-    tag.textContent = isChosen ? "ТВОЙ ВТОРОЙ ПУТЬ" : isUnlocked ? "ДОСТУПНА" : "ОТКРОЕТСЯ НА 5 УР.";
+    tag.textContent = isChosen
+      ? "ТВОЙ ВТОРОЙ ПУТЬ"
+      : isUnlocked
+        ? state.secondProfession ? "СЛОТ ИСПОЛЬЗОВАН" : "ДОСТУПНА"
+        : "ОТКРОЕТСЯ НА 5 УР.";
     card.querySelector(".lock-copy").textContent = isChosen
       ? "Ты можешь изучать оба ремесла и помогать поселению разными способами."
       : isUnlocked
         ? state.secondProfession ? "В прототипе можно освоить одну дополнительную профессию." : "Профессия открыта. Выбери её, если хочешь освоить новое ремесло."
-        : `Ещё ${Math.max(0, 100 - state.xp)} опыта до выбора второй профессии.`;
+        : `Ещё ${Math.max(0, xpRequiredForNextLevel(state.level) - state.xp)} опыта до выбора второй профессии.`;
     const button = card.querySelector("button");
     button.disabled = !isUnlocked || isChosen || Boolean(state.secondProfession);
     button.className = isUnlocked && !state.secondProfession ? "button" : "button secondary";
@@ -136,11 +153,26 @@ function refreshState() {
       showToast(`${profession} добавлена к твоим ремёслам.`, true);
     };
   });
+  const mineOreButton = document.getElementById("mine-ore-button");
+  mineOreButton.disabled = state.secondProfession !== "Шахтёр";
+  mineOreButton.textContent = state.secondProfession === "Шахтёр"
+    ? "Добыть железную руду ＋"
+    : "Сначала выбери профессию «Шахтёр»";
+  const fishButton = document.getElementById("fish-button");
+  fishButton.disabled = state.secondProfession !== "Рыбак";
+  fishButton.textContent = state.secondProfession === "Рыбак"
+    ? "Поймать рыбу ＋"
+    : "Сначала выбери профессию «Рыбак»";
+  const woodButton = document.getElementById("wood-button");
+  woodButton.disabled = state.secondProfession !== "Лесоруб";
+  woodButton.textContent = state.secondProfession === "Лесоруб"
+    ? "Заготовить древесину ＋"
+    : "Сначала выбери профессию «Лесоруб»";
 
   if (state.level >= 5) {
     document.querySelectorAll(".level-callout strong").forEach(node => node.textContent = state.secondProfession ? "Новый путь открыт" : "Выбери дополнительную профессию");
     document.querySelectorAll(".level-callout p").forEach(node => node.textContent = state.secondProfession
-      ? `Ты освоил(а) профессию «${state.secondProfession}». Новые ремёсла открывают новые способы помогать соседям.`
+      ? `Ты освоил(а) профессию «${state.secondProfession}». До следующего уровня нужно ${Math.max(0, xpRequired - state.xp)} опыта; требование растёт на 50 XP с каждым уровнем.`
       : "Ты достиг(ла) 5 уровня. Теперь можно выбрать вторую профессию.");
   }
 
@@ -171,19 +203,42 @@ state.completedOrders.forEach(orderId => {
 
 document.getElementById("gather-button").addEventListener("click", () => {
   state.herbs += 1;
-  if (state.level < 5) {
-    state.xp += 24;
-    if (state.xp >= 100) {
-      state.level = 5;
-      state.xp = 0;
-      showToast("Новый уровень! Выбери дополнительную профессию.", true);
-    } else {
-      showToast("Ты собрал(а) лунницу. +24 опыта травника.", true);
-    }
+  state.xp += 24;
+  let leveledUp = false;
+  while (state.xp >= xpRequiredForNextLevel(state.level)) {
+    state.xp -= xpRequiredForNextLevel(state.level);
+    state.level += 1;
+    leveledUp = true;
+  }
+  if (leveledUp && state.level === 5) {
+    showToast("Новый уровень! Теперь можно выбрать дополнительную профессию.", true);
+  } else if (leveledUp) {
+    showToast(`Уровень повышен до ${state.level}! Требование опыта увеличилось.`, true);
   } else {
-    showToast("Ты собрал(а) лунницу.", true);
+    showToast("Ты собрал(а) лунницу. +24 опыта травника.", true);
   }
   refreshState();
+});
+
+document.getElementById("mine-ore-button").addEventListener("click", () => {
+  if (state.secondProfession !== "Шахтёр") return;
+  state.ore += 1;
+  refreshState();
+  showToast("Ты добыл(а) железную руду.", true);
+});
+
+document.getElementById("fish-button").addEventListener("click", () => {
+  if (state.secondProfession !== "Рыбак") return;
+  state.fish += 1;
+  refreshState();
+  showToast("Ты поймал(а) рыбу.", true);
+});
+
+document.getElementById("wood-button").addEventListener("click", () => {
+  if (state.secondProfession !== "Лесоруб") return;
+  state.wood += 1;
+  refreshState();
+  showToast("Ты заготовил(а) древесину.", true);
 });
 
 document.getElementById("craft-button").addEventListener("click", () => {
@@ -203,6 +258,8 @@ function fulfillOrder(button) {
   if (kind === "herbs" && state.herbs < amount) return showToast("Не хватает лунниц для этого заказа.");
   if (kind === "ore" && state.ore < amount) return showToast("Не хватает руды для этого заказа.");
   if (kind === "mushrooms" && state.mushrooms < amount) return showToast("Не хватает лесных грибов для обмена.");
+  if (kind === "fish" && state.fish < amount) return showToast("Не хватает рыбы для этого заказа.");
+  if (kind === "wood" && state.wood < amount) return showToast("Не хватает древесины для этого заказа.");
 
   if (kind === "herbs") state.herbs -= amount;
   if (kind === "ore") state.ore -= amount;
@@ -210,6 +267,8 @@ function fulfillOrder(button) {
     state.mushrooms -= amount;
     state.potions += 1;
   }
+  if (kind === "fish") state.fish -= amount;
+  if (kind === "wood") state.wood -= amount;
   state.coins += reward;
   const card = button.closest(".order-card");
   const orderId = card.dataset.orderId;
@@ -250,13 +309,21 @@ document.getElementById("order-form").addEventListener("submit", event => {
   const want = document.getElementById("offer-want").value.trim();
   if (!want || amount < 1) return;
 
-  const icons = { "Лунницы": "🌙", "Железную руду": "⛰️", "Малое зелье": "🧪", "Лесные грибы": "🍄" };
+  const offers = {
+    "Лунницы": { icon: "🌙", profession: "Травник" },
+    "Железную руду": { icon: "⛰️", profession: "Шахтёр" },
+    "Малое зелье": { icon: "🧪", profession: "Алхимик" },
+    "Лесные грибы": { icon: "🍄", profession: "Алхимик" },
+    "Рыбу": { icon: "🐟", profession: "Рыбак" },
+    "Древесину": { icon: "🪵", profession: "Лесоруб" }
+  };
+  const offer = offers[item];
   const card = document.createElement("article");
   card.className = "order-card";
-  card.dataset.profession = "Травник";
-  card.dataset.search = `${item} ${want} Balabay Iliyas травник`.toLowerCase();
+  card.dataset.profession = offer.profession;
+  card.dataset.search = `${item} ${want} Balabay Iliyas ${offer.profession}`.toLowerCase();
   card.innerHTML = `
-    <div class="order-main"><div class="item-art" aria-hidden="true">${icons[item]}</div><div><div class="order-type">Предлагаю · Травник</div><div class="order-title">${item} · ${amount} шт.</div><div class="order-meta">Balabay Iliyas · хочу взамен: ${escapeText(want)}</div></div></div>
+    <div class="order-main"><div class="item-art" aria-hidden="true">${offer.icon}</div><div><div class="order-type">Предлагаю · ${offer.profession}</div><div class="order-title">${item} · ${amount} шт.</div><div class="order-meta">Balabay Iliyas · хочу взамен: ${escapeText(want)}</div></div></div>
     <div class="order-action"><span class="order-price">⇄ обмен</span><button class="button small" type="button" disabled>Моё предложение</button></div>`;
   document.getElementById("market-list").prepend(card);
   dialog.close();

@@ -54,6 +54,8 @@
         <div class="stat-grid" aria-label="Краткая сводка персонажа">
           <div class="stat-card"><div class="stat-icon" aria-hidden="true">✿</div><div><div class="stat-value" data-herbs>5</div><div class="stat-label">Лунницы в сумке</div></div></div>
           <div class="stat-card"><div class="stat-icon" aria-hidden="true">◇</div><div><div class="stat-value" data-ore>2</div><div class="stat-label">Железная руда</div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">🐟</div><div><div class="stat-value" data-fish>5</div><div class="stat-label">Рыба</div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">🪵</div><div><div class="stat-value" data-wood>5</div><div class="stat-label">Древесина</div></div></div>
           <div class="stat-card"><div class="stat-icon" aria-hidden="true">⚗</div><div><div class="stat-value" data-potions>1</div><div class="stat-label">Малые зелья</div></div></div>
           <div class="stat-card"><div class="stat-icon" aria-hidden="true">✧</div><div><div class="stat-value"><span data-level>4</span> ур.</div><div class="stat-label">Путь травника</div></div></div>
         </div>
@@ -75,7 +77,7 @@
               </div>
               <button class="button small" type="button" data-go="market">Посмотреть</button>
             </div>
-            <div class="progress-head"><strong>До следующей ступени травника</strong><span><span data-xp>76</span> / 100 опыта</span></div>
+            <div class="progress-head"><strong>До следующей ступени травника</strong><span><span data-xp>76</span> / <span data-xp-required>100</span> опыта</span></div>
             <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="76" max="100"><span data-xp>76</span>%</progress>
             <div class="next-unlock"><span class="unlock-icon" aria-hidden="true">✧</span><span id="dashboard-unlock">На 5 уровне откроется выбор второй профессии. Даже мастер своего дела не обязан справляться один.</span></div>
           </section>
@@ -102,7 +104,7 @@
 
         <div class="level-callout">
           <span class="callout-icon" aria-hidden="true">✧</span>
-          <div><strong>Следующая ступень — новый путь</strong><p>Набери 100 опыта травника, чтобы выбрать дополнительную профессию. Сейчас у тебя <span data-xp>76</span> опыта.</p></div>
+          <div><strong>Следующая ступень — новый путь</strong><p>Набери <span data-xp-required>100</span> опыта травника, чтобы выбрать дополнительную профессию. Сейчас у тебя <span data-xp>76</span> опыта.</p></div>
         </div>
 
         <div class="profession-grid">
@@ -111,7 +113,7 @@
             <h2>Травник</h2>
             <p>Собирай редкие растения для лекарей и алхимиков.</p>
             <div class="profession-xp">
-              <div class="progress-head"><strong>Уровень <span data-level>4</span></strong><span><span data-xp>76</span> / 100 XP</span></div>
+              <div class="progress-head"><strong>Уровень <span data-level>4</span></strong><span><span data-xp>76</span> / <span data-xp-required>100</span> XP</span></div>
               <div class="progress-track"><div class="progress-fill" data-xp-bar></div></div>
             </div>
             <button class="button" id="gather-button" type="button">Собрать лунницы <span aria-hidden="true">＋</span></button>
@@ -123,6 +125,7 @@
             <p>Добывай руду и камни для мастеров поселения.</p>
             <div class="lock-copy">Ещё <strong data-xp-left>24</strong> опыта до выбора второй профессии.</div>
             <button class="button secondary" type="button" disabled>Пока недоступно</button>
+            <button class="button secondary" id="mine-ore-button" type="button" disabled>Добыть железную руду</button>
           </article>
 
           <article class="profession-card locked">
@@ -131,6 +134,24 @@
             <p>Создавай полезные зелья из редких материалов.</p>
             <div class="lock-copy">Ещё <strong data-xp-left>24</strong> опыта до выбора второй профессии.</div>
             <button class="button secondary" type="button" disabled>Пока недоступно</button>
+          </article>
+
+          <article class="profession-card locked">
+            <div class="profession-card-top"><div class="profession-emblem" aria-hidden="true">🎣</div><span class="tag lock">ОТКРОЕТСЯ НА 5 УР.</span></div>
+            <h2>Рыбак</h2>
+            <p>Лови рыбу для поселения и соседских мастерских.</p>
+            <div class="lock-copy">Ещё <strong data-xp-left>24</strong> опыта до выбора второй профессии.</div>
+            <button class="button secondary" type="button" disabled>Пока недоступно</button>
+            <button class="button secondary" id="fish-button" type="button" disabled>Поймать рыбу</button>
+          </article>
+
+          <article class="profession-card locked">
+            <div class="profession-card-top"><div class="profession-emblem" aria-hidden="true">🪵</div><span class="tag lock">ОТКРОЕТСЯ НА 5 УР.</span></div>
+            <h2>Лесоруб</h2>
+            <p>Заготавливай древесину для ремесленников поселения.</p>
+            <div class="lock-copy">Ещё <strong data-xp-left>24</strong> опыта до выбора второй профессии.</div>
+            <button class="button secondary" type="button" disabled>Пока недоступно</button>
+            <button class="button secondary" id="wood-button" type="button" disabled>Заготовить древесину</button>
           </article>
         </div>
 
@@ -171,6 +192,8 @@
                 <option value="Травник">Травник</option>
                 <option value="Шахтёр">Шахтёр</option>
                 <option value="Алхимик">Алхимик</option>
+                <option value="Рыбак">Рыбак</option>
+                <option value="Лесоруб">Лесоруб</option>
               </select>
             </div>
             <div class="market-list" id="market-list">
@@ -186,6 +209,14 @@
                 <div class="order-main"><div class="item-art" aria-hidden="true">🧪</div><div><div class="order-type">Обмен · Алхимик</div><div class="order-title">Малое зелье от простуды</div><div class="order-meta">Пекарь Том · отдаёт зелье за 2 лесных гриба</div></div></div>
                 <div class="order-action"><span class="order-price">⇄ обмен</span><button class="button small fulfill-order" type="button" data-kind="mushrooms" data-amount="2" data-reward="0">Обменять</button></div>
               </article>
+              <article class="order-card" data-order-id="fish-order" data-profession="Рыбак" data-search="рыба рыбак повар ира">
+                <div class="order-main"><div class="item-art" aria-hidden="true">🐟</div><div><div class="order-type">Ищу · Рыбак</div><div class="order-title">Рыба для кухни</div><div class="order-meta">Повар Ира · нужно 2 рыбы · 12 монет</div></div></div>
+                <div class="order-action"><span class="order-price">◈ 12</span><button class="button small fulfill-order" type="button" data-kind="fish" data-amount="2" data-reward="12">Выполнить</button></div>
+              </article>
+              <article class="order-card" data-order-id="wood-order" data-profession="Лесоруб" data-search="древесина лесоруб плотник мирон">
+                <div class="order-main"><div class="item-art" aria-hidden="true">🪵</div><div><div class="order-type">Ищу · Лесоруб</div><div class="order-title">Древесина для мастерской</div><div class="order-meta">Плотник Мирон · нужно 2 полена · 10 монет</div></div></div>
+                <div class="order-action"><span class="order-price">◈ 10</span><button class="button small fulfill-order" type="button" data-kind="wood" data-amount="2" data-reward="10">Выполнить</button></div>
+              </article>
             </div>
             <div class="empty-state" id="empty-orders" hidden>Подходящих предложений пока нет. Попробуй изменить поиск.</div>
           </section>
@@ -196,11 +227,13 @@
               <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🌙</span> Лунницы</span><span class="inventory-count"><span data-herbs>5</span> шт.</span></div>
               <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">⛰️</span> Железная руда</span><span class="inventory-count"><span data-ore>2</span> шт.</span></div>
               <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🍄</span> Лесные грибы</span><span class="inventory-count"><span data-mushrooms>2</span> шт.</span></div>
+              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🐟</span> Рыба</span><span class="inventory-count"><span data-fish>5</span> шт.</span></div>
+              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🪵</span> Древесина</span><span class="inventory-count"><span data-wood>5</span> шт.</span></div>
               <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🧪</span> Малые зелья</span><span class="inventory-count"><span data-potions>1</span> шт.</span></div>
             </section>
             <section class="panel tip-panel">
               <h2>Обмен помогает всем</h2>
-              <p>Травник приносит растения, алхимик готовит лекарства, шахтёр добывает руду. У каждого ремесла своя ценность.</p>
+              <p>Травник собирает растения, шахтёр добывает руду, алхимик готовит зелья, рыбак ловит рыбу, а лесоруб заготавливает древесину.</p>
             </section>
             <section class="panel trade-history">
               <div class="panel-heading">
@@ -229,6 +262,8 @@
           <option value="Железную руду">Железную руду</option>
           <option value="Малое зелье">Малое зелье</option>
           <option value="Лесные грибы">Лесные грибы</option>
+          <option value="Рыбу">Рыбу</option>
+          <option value="Древесину">Древесину</option>
         </select>
       </div>
       <div class="form-row">

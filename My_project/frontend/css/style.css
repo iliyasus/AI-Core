@@ -307,6 +307,8 @@ h3 { margin: 0; font-size: 14px; }
 .profession-emblem { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 15px; background: var(--green-pale); font-size: 24px; }
 .profession-card:nth-child(2) .profession-emblem { background: #f3ead4; }
 .profession-card:nth-child(3) .profession-emblem { background: #eee8f3; }
+.profession-card:nth-child(4) .profession-emblem { background: #e4f0f3; }
+.profession-card:nth-child(5) .profession-emblem { background: #f0e9df; }
 .tag { padding: 5px 8px; border-radius: 99px; background: var(--green-pale); color: var(--green); font-size: 9px; font-weight: 800; }
 .tag.lock { background: #f0f0ea; color: #7d8277; }
 .profession-card h2 { margin-top: 15px; }
@@ -314,6 +316,7 @@ h3 { margin: 0; font-size: 14px; }
 .profession-xp { margin: 10px 0 12px; }
 .profession-xp .progress-head { margin: 0 0 7px; }
 .profession-card .button { width: 100%; }
+.profession-card .button + .button { margin-top: 8px; }
 .lock-copy { margin-top: 17px; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .craft-panel { margin-top: 16px; }
 .recipe-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px; border: 1px solid #ecebe2; border-radius: 12px; background: #fbfaf6; }
@@ -420,7 +423,7 @@ dialog::backdrop { background: rgba(19,35,27,.48); backdrop-filter: blur(2px); }
   .sidebar { width: 215px; }
   .main { margin-left: 215px; padding-right: 24px; padding-left: 24px; }
   .profession-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .profession-card:last-child { grid-column: span 2; }
+  .profession-card:last-child { grid-column: auto; }
   .trade-layout { grid-template-columns: minmax(0, 1fr) 220px; }
 }
 
