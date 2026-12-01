@@ -1,0 +1,28 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — Пути ремесла</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="auth-brand" href="/">Пути ремесла</a>
+    <h1>Вход в поселение</h1>
+    <p>Войди, чтобы продолжить развитие персонажа.</p>
+    {% if form.errors %}<div class="auth-error">Неверное имя пользователя или пароль.</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label for="{{ form.username.id_for_label }}">Имя пользователя</label>
+      {{ form.username }}
+      <label for="{{ form.password.id_for_label }}">Пароль</label>
+      {{ form.password }}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="button" type="submit">Войти</button>
+    </form>
+    <a href="{% url 'register' %}">Создать аккаунт</a>
+  </main>
+</body>
+</html>

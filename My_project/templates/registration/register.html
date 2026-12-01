@@ -1,0 +1,29 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистрация — Пути ремесла</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="auth-brand" href="/">Пути ремесла</a>
+    <h1>Создай персонажа</h1>
+    <p>Выбери стартовое ремесло. Другую профессию можно будет освоить на 5 уровне.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="auth-error">{{ field.errors|join:", " }}</div>{% endif %}
+        {% if field.help_text %}<div class="auth-help">{{ field.help_text|safe }}</div>{% endif %}
+      {% endfor %}
+      <button class="button" type="submit">Зарегистрироваться</button>
+    </form>
+    <a href="{% url 'login' %}">У меня уже есть аккаунт</a>
+  </main>
+</body>
+</html>

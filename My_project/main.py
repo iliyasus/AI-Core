@@ -1,33 +1,11 @@
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from urllib.parse import urlsplit
+import os
+import sys
 
-PROJECT_DIR = Path(__file__).resolve().parent
-HOST = "127.0.0.1"
-PORT = 8001
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
+from django.core.management import execute_from_command_line
 
-class ProjectRequestHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(PROJECT_DIR), **kwargs)
+if len(sys.argv) == 1:
+    sys.argv.extend(["runserver", "127.0.0.1:8001"])
 
-    def do_GET(self):
-        if urlsplit(self.path).path == "/":
-            self.path = "/frontend/index.html"
-        super().do_GET()
-
-
-def main():
-    server = ThreadingHTTPServer((HOST, PORT), ProjectRequestHandler)
-    print(f"Приложение запущено: http://{HOST}:{PORT}/")
-    print("Для остановки нажмите Ctrl+C.")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nСервер остановлен.")
-    finally:
-        server.server_close()
-
-
-if __name__ == "__main__":
-    main()
+execute_from_command_line(sys.argv)

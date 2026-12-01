@@ -1,11 +1,13 @@
+{% load static %}
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f4ed">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <title>Пути ремесла — прототип</title>
-  <link rel="stylesheet" href="/frontend/css/style.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
   <div class="app-shell">
@@ -26,6 +28,10 @@
         <div class="avatar" aria-hidden="true">B</div>
         <div><div class="user-name">Balabay Iliyas</div><div class="user-rank">Травник · уровень <span data-level>4</span></div></div>
       </div>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="reset-button" type="submit">Выйти из аккаунта</button>
+      </form>
     </aside>
 
     <main class="main">
@@ -36,6 +42,11 @@
           <span class="coin-pill"><span aria-hidden="true">◈</span><span data-coins>24</span> монеты</span>
         </div>
       </header>
+      {% if messages %}
+        <div class="django-messages" role="status">
+          {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+        </div>
+      {% endif %}
 
       <section class="page active" id="view-overview" aria-labelledby="overview-title">
         <div class="welcome-banner">
@@ -52,12 +63,12 @@
         </div>
 
         <div class="stat-grid" aria-label="Краткая сводка персонажа">
-          <div class="stat-card"><div class="stat-icon" aria-hidden="true">✿</div><div><div class="stat-value" data-herbs>5</div><div class="stat-label">Лунницы в сумке</div></div></div>
-          <div class="stat-card"><div class="stat-icon" aria-hidden="true">◇</div><div><div class="stat-value" data-ore>2</div><div class="stat-label">Железная руда</div></div></div>
-          <div class="stat-card"><div class="stat-icon" aria-hidden="true">🐟</div><div><div class="stat-value" data-fish>5</div><div class="stat-label">Рыба</div></div></div>
-          <div class="stat-card"><div class="stat-icon" aria-hidden="true">🪵</div><div><div class="stat-value" data-wood>5</div><div class="stat-label">Древесина</div></div></div>
-          <div class="stat-card"><div class="stat-icon" aria-hidden="true">⚗</div><div><div class="stat-value" data-potions>1</div><div class="stat-label">Малые зелья</div></div></div>
-          <div class="stat-card"><div class="stat-icon" aria-hidden="true">✧</div><div><div class="stat-value"><span data-level>4</span> ур.</div><div class="stat-label">Путь травника</div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">✿</div><div><div class="stat-value" data-herbs data-resource="herbs">5</div><div class="stat-label">Лунницы в сумке</div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">◇</div><div><div class="stat-value" data-ore data-resource="ore">2</div><div class="stat-label">Железная руда</div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">🐟</div><div><div class="stat-value" data-fish data-resource="fish">5</div><div class="stat-label">Рыба</div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">🪵</div><div><div class="stat-value" data-wood data-resource="wood">5</div><div class="stat-label">Древесина</div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">⚗</div><div><div class="stat-value" data-potions data-resource="potions">1</div><div class="stat-label">Малые зелья</div></div></div>
+          <div class="stat-card"><div class="stat-icon" aria-hidden="true">✧</div><div><div class="stat-value"><span data-level>4</span> ур.</div><div class="stat-label">Путь <span id="primary-profession-label">травника</span></div></div></div>
         </div>
 
         <div class="content-grid">
@@ -66,28 +77,19 @@
               <h2 id="request-heading">Тебя ждут в поселении</h2>
               <button class="text-link" type="button" data-go="market">Все заказы →</button>
             </div>
-            <div class="request-feature" id="leya-herb-request">
-              <div class="request-person">
-                <div class="person-avatar" aria-hidden="true">🧙🏻‍♀️</div>
-                <div>
-                  <div class="request-title">Лекарь Лея ищет лунницы</div>
-                  <div class="request-caption">Нужно 3 цветка · осталось 2 часа</div>
-                  <div class="request-reward">◈ 18 монет и благодарность Леи</div>
-                </div>
-              </div>
-              <button class="button small" type="button" data-go="market">Посмотреть</button>
+            <div class="request-feature" id="featured-offer">
+              <div class="request-person"><div class="person-avatar" aria-hidden="true">⇄</div><div><div class="request-title">Загрузка предложений…</div><div class="request-caption"></div></div></div>
+              <button class="button small" type="button" data-go="market">Открыть доску</button>
             </div>
-            <div class="progress-head"><strong>До следующей ступени травника</strong><span><span data-xp>76</span> / <span data-xp-required>100</span> опыта</span></div>
+            <div class="progress-head"><strong id="level-progress-label">До следующего уровня</strong><span><span data-xp>76</span> / <span data-xp-required>100</span> опыта</span></div>
             <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="76" max="100"><span data-xp>76</span>%</progress>
-            <div class="next-unlock"><span class="unlock-icon" aria-hidden="true">✧</span><span id="dashboard-unlock">На 5 уровне откроется выбор второй профессии. Даже мастер своего дела не обязан справляться один.</span></div>
+            <div class="next-unlock"><span class="unlock-icon" aria-hidden="true">✧</span><span id="dashboard-unlock">На 5 уровне откроется выбор второй профессии.</span></div>
           </section>
 
           <section class="panel" aria-labelledby="neighbors-heading">
             <div class="panel-heading"><h2 id="neighbors-heading">Обмен рядом</h2><button class="text-link" type="button" data-go="market">На рынок →</button></div>
-            <div class="order-list">
-              <div class="mini-order"><div><div class="mini-order-name">Руда для кузнеца</div><div class="mini-order-meta">Шахтёр Бор · нужно 2 шт.</div></div><div class="mini-order-price">◈ 12</div></div>
-              <div class="mini-order" id="dashboard-leya-order"><div><div class="mini-order-name">Ищу лунницы</div><div class="mini-order-meta">Лекарь Лея · нужно 3 шт.</div></div><div class="mini-order-price">◈ 18</div></div>
-              <div class="mini-order"><div><div class="mini-order-name">Зелье от простуды</div><div class="mini-order-meta">Пекарь Том · обмен на грибы</div></div><div class="mini-order-price">⇄ обмен</div></div>
+            <div class="order-list" id="dashboard-offers">
+              <div class="mini-order">Активные предложения появятся здесь.</div>
             </div>
           </section>
         </div>
@@ -104,54 +106,54 @@
 
         <div class="level-callout">
           <span class="callout-icon" aria-hidden="true">✧</span>
-          <div><strong>Следующая ступень — новый путь</strong><p>Набери <span data-xp-required>100</span> опыта травника, чтобы выбрать дополнительную профессию. Сейчас у тебя <span data-xp>76</span> опыта.</p></div>
+          <div><strong id="level-callout-title">Следующая ступень — новый путь</strong><p id="level-callout-copy">На 5 уровне можно выбрать дополнительную профессию.</p></div>
         </div>
+        <div class="progress-head"><strong>Опыт до следующего уровня</strong><span><span data-xp>76</span> / <span data-xp-required>100</span> XP</span></div>
+        <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="76" max="100"></progress>
 
         <div class="profession-grid">
-          <article class="profession-card selected">
+          <article class="profession-card selected" data-profession="herbalist">
             <div class="profession-card-top"><div class="profession-emblem" aria-hidden="true">🌿</div><span class="tag">ТВОЁ РЕМЕСЛО</span></div>
             <h2>Травник</h2>
             <p>Собирай редкие растения для лекарей и алхимиков.</p>
-            <div class="profession-xp">
-              <div class="progress-head"><strong>Уровень <span data-level>4</span></strong><span><span data-xp>76</span> / <span data-xp-required>100</span> XP</span></div>
-              <div class="progress-track"><div class="progress-fill" data-xp-bar></div></div>
-            </div>
-            <button class="button" id="gather-button" type="button">Собрать лунницы <span aria-hidden="true">＋</span></button>
+            <div class="lock-copy"></div>
+            <button class="button secondary profession-choice" data-select-profession type="button">Выбрать профессию</button>
+            <button class="button" id="gather-button" data-profession-action="gather_herbs" type="button">Собрать лунницы ＋</button>
           </article>
 
-          <article class="profession-card locked">
+          <article class="profession-card locked" data-profession="miner">
             <div class="profession-card-top"><div class="profession-emblem" aria-hidden="true">⚒</div><span class="tag lock">ОТКРОЕТСЯ НА 5 УР.</span></div>
             <h2>Шахтёр</h2>
             <p>Добывай руду и камни для мастеров поселения.</p>
-            <div class="lock-copy">Ещё <strong data-xp-left>24</strong> опыта до выбора второй профессии.</div>
-            <button class="button secondary" type="button" disabled>Пока недоступно</button>
-            <button class="button secondary" id="mine-ore-button" type="button" disabled>Добыть железную руду</button>
+            <div class="lock-copy"></div>
+            <button class="button secondary profession-choice" data-select-profession type="button">Выбрать профессию</button>
+            <button class="button secondary" id="mine-ore-button" data-profession-action="mine_ore" type="button" disabled>Добыть железную руду</button>
           </article>
 
-          <article class="profession-card locked">
+          <article class="profession-card locked" data-profession="alchemist">
             <div class="profession-card-top"><div class="profession-emblem" aria-hidden="true">⚗</div><span class="tag lock">ОТКРОЕТСЯ НА 5 УР.</span></div>
             <h2>Алхимик</h2>
             <p>Создавай полезные зелья из редких материалов.</p>
-            <div class="lock-copy">Ещё <strong data-xp-left>24</strong> опыта до выбора второй профессии.</div>
-            <button class="button secondary" type="button" disabled>Пока недоступно</button>
+            <div class="lock-copy"></div>
+            <button class="button secondary profession-choice" data-select-profession type="button">Выбрать профессию</button>
           </article>
 
-          <article class="profession-card locked">
+          <article class="profession-card locked" data-profession="fisher">
             <div class="profession-card-top"><div class="profession-emblem" aria-hidden="true">🎣</div><span class="tag lock">ОТКРОЕТСЯ НА 5 УР.</span></div>
             <h2>Рыбак</h2>
             <p>Лови рыбу для поселения и соседских мастерских.</p>
-            <div class="lock-copy">Ещё <strong data-xp-left>24</strong> опыта до выбора второй профессии.</div>
-            <button class="button secondary" type="button" disabled>Пока недоступно</button>
-            <button class="button secondary" id="fish-button" type="button" disabled>Поймать рыбу</button>
+            <div class="lock-copy"></div>
+            <button class="button secondary profession-choice" data-select-profession type="button">Выбрать профессию</button>
+            <button class="button secondary" id="fish-button" data-profession-action="fish" type="button" disabled>Поймать рыбу</button>
           </article>
 
-          <article class="profession-card locked">
+          <article class="profession-card locked" data-profession="lumberjack">
             <div class="profession-card-top"><div class="profession-emblem" aria-hidden="true">🪵</div><span class="tag lock">ОТКРОЕТСЯ НА 5 УР.</span></div>
             <h2>Лесоруб</h2>
             <p>Заготавливай древесину для ремесленников поселения.</p>
-            <div class="lock-copy">Ещё <strong data-xp-left>24</strong> опыта до выбора второй профессии.</div>
-            <button class="button secondary" type="button" disabled>Пока недоступно</button>
-            <button class="button secondary" id="wood-button" type="button" disabled>Заготовить древесину</button>
+            <div class="lock-copy"></div>
+            <button class="button secondary profession-choice" data-select-profession type="button">Выбрать профессию</button>
+            <button class="button secondary" id="wood-button" data-profession-action="cut_wood" type="button" disabled>Заготовить древесину</button>
           </article>
         </div>
 
@@ -189,47 +191,26 @@
               <label class="search-wrap"><span aria-hidden="true">⌕</span><input class="search-input" id="search-orders" type="search" placeholder="Найти ресурс или игрока" aria-label="Поиск предложений"></label>
               <select class="select-input" id="filter-orders" aria-label="Фильтр по профессии">
                 <option value="all">Все ремёсла</option>
-                <option value="Травник">Травник</option>
-                <option value="Шахтёр">Шахтёр</option>
-                <option value="Алхимик">Алхимик</option>
-                <option value="Рыбак">Рыбак</option>
-                <option value="Лесоруб">Лесоруб</option>
+                <option value="herbalist">Травник</option>
+                <option value="miner">Шахтёр</option>
+                <option value="alchemist">Алхимик</option>
+                <option value="fisher">Рыбак</option>
+                <option value="lumberjack">Лесоруб</option>
               </select>
             </div>
-            <div class="market-list" id="market-list">
-              <article class="order-card" data-order-id="leya-herbs" data-profession="Травник" data-search="лунницы лекарь лея травник">
-                <div class="order-main"><div class="item-art" aria-hidden="true">🌙</div><div><div class="order-type">Ищу · Травник</div><div class="order-title">Лунницы для лекарства</div><div class="order-meta">Лекарь Лея · нужно 3 цветка · 18 монет</div></div></div>
-                <div class="order-action"><span class="order-price">◈ 18</span><button class="button small fulfill-order" type="button" data-kind="herbs" data-amount="3" data-reward="18">Выполнить</button></div>
-              </article>
-              <article class="order-card" data-order-id="ore-order" data-profession="Шахтёр" data-search="железная руда кузнец бор шахтер">
-                <div class="order-main"><div class="item-art" aria-hidden="true">⛰️</div><div><div class="order-type">Ищу · Шахтёр</div><div class="order-title">Железная руда для мастерской</div><div class="order-meta">Кузнец Бор · нужно 1 кусок · 10 монет</div></div></div>
-                <div class="order-action"><span class="order-price">◈ 10</span><button class="button small fulfill-order" type="button" data-kind="ore" data-amount="1" data-reward="10">Выполнить</button></div>
-              </article>
-              <article class="order-card" data-order-id="mushroom-order" data-profession="Алхимик" data-search="зелье грибы пекарь том алхимик">
-                <div class="order-main"><div class="item-art" aria-hidden="true">🧪</div><div><div class="order-type">Обмен · Алхимик</div><div class="order-title">Малое зелье от простуды</div><div class="order-meta">Пекарь Том · отдаёт зелье за 2 лесных гриба</div></div></div>
-                <div class="order-action"><span class="order-price">⇄ обмен</span><button class="button small fulfill-order" type="button" data-kind="mushrooms" data-amount="2" data-reward="0">Обменять</button></div>
-              </article>
-              <article class="order-card" data-order-id="fish-order" data-profession="Рыбак" data-search="рыба рыбак повар ира">
-                <div class="order-main"><div class="item-art" aria-hidden="true">🐟</div><div><div class="order-type">Ищу · Рыбак</div><div class="order-title">Рыба для кухни</div><div class="order-meta">Повар Ира · нужно 2 рыбы · 12 монет</div></div></div>
-                <div class="order-action"><span class="order-price">◈ 12</span><button class="button small fulfill-order" type="button" data-kind="fish" data-amount="2" data-reward="12">Выполнить</button></div>
-              </article>
-              <article class="order-card" data-order-id="wood-order" data-profession="Лесоруб" data-search="древесина лесоруб плотник мирон">
-                <div class="order-main"><div class="item-art" aria-hidden="true">🪵</div><div><div class="order-type">Ищу · Лесоруб</div><div class="order-title">Древесина для мастерской</div><div class="order-meta">Плотник Мирон · нужно 2 полена · 10 монет</div></div></div>
-                <div class="order-action"><span class="order-price">◈ 10</span><button class="button small fulfill-order" type="button" data-kind="wood" data-amount="2" data-reward="10">Выполнить</button></div>
-              </article>
-            </div>
+            <div class="market-list" id="market-list"></div>
             <div class="empty-state" id="empty-orders" hidden>Подходящих предложений пока нет. Попробуй изменить поиск.</div>
           </section>
 
           <aside class="market-aside" aria-label="Инвентарь и подсказка">
             <section class="panel">
               <div class="panel-heading"><h2>Твоя сумка</h2><span class="tag">ИНВЕНТАРЬ</span></div>
-              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🌙</span> Лунницы</span><span class="inventory-count"><span data-herbs>5</span> шт.</span></div>
-              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">⛰️</span> Железная руда</span><span class="inventory-count"><span data-ore>2</span> шт.</span></div>
-              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🍄</span> Лесные грибы</span><span class="inventory-count"><span data-mushrooms>2</span> шт.</span></div>
-              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🐟</span> Рыба</span><span class="inventory-count"><span data-fish>5</span> шт.</span></div>
-              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🪵</span> Древесина</span><span class="inventory-count"><span data-wood>5</span> шт.</span></div>
-              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🧪</span> Малые зелья</span><span class="inventory-count"><span data-potions>1</span> шт.</span></div>
+              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🌙</span> Лунницы</span><span class="inventory-count"><span data-herbs data-resource="herbs">5</span> шт.</span></div>
+              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">⛰️</span> Железная руда</span><span class="inventory-count"><span data-ore data-resource="ore">2</span> шт.</span></div>
+              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🍄</span> Лесные грибы</span><span class="inventory-count"><span data-mushrooms data-resource="mushrooms">2</span> шт.</span></div>
+              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🐟</span> Рыба</span><span class="inventory-count"><span data-fish data-resource="fish">5</span> шт.</span></div>
+              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🪵</span> Древесина</span><span class="inventory-count"><span data-wood data-resource="wood">5</span> шт.</span></div>
+              <div class="inventory-row"><span class="inventory-item"><span aria-hidden="true">🧪</span> Малые зелья</span><span class="inventory-count"><span data-potions data-resource="potions">1</span> шт.</span></div>
             </section>
             <section class="panel tip-panel">
               <h2>Обмен помогает всем</h2>
@@ -258,12 +239,12 @@
       <div class="form-row">
         <label for="offer-item">Предлагаю</label>
         <select class="select-input" id="offer-item" required>
-          <option value="Лунницы">Лунницы</option>
-          <option value="Железную руду">Железную руду</option>
-          <option value="Малое зелье">Малое зелье</option>
-          <option value="Лесные грибы">Лесные грибы</option>
-          <option value="Рыбу">Рыбу</option>
-          <option value="Древесину">Древесину</option>
+          <option value="herbs">Лунницы</option>
+          <option value="ore">Железную руду</option>
+          <option value="mushrooms">Лесные грибы</option>
+          <option value="potions">Малые зелья</option>
+          <option value="fish">Рыбу</option>
+          <option value="wood">Древесину</option>
         </select>
       </div>
       <div class="form-row">
@@ -272,7 +253,18 @@
       </div>
       <div class="form-row">
         <label for="offer-want">Хочу взамен</label>
-        <input class="form-input" id="offer-want" type="text" maxlength="60" placeholder="Например, лесные грибы" required>
+        <select class="select-input" id="offer-want" required>
+          <option value="herbs">Лунницы</option>
+          <option value="ore">Железную руду</option>
+          <option value="mushrooms">Лесные грибы</option>
+          <option value="potions">Малые зелья</option>
+          <option value="fish">Рыбу</option>
+          <option value="wood">Древесину</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="offer-want-amount">Количество взамен</label>
+        <input class="form-input" id="offer-want-amount" type="number" min="1" max="99" value="1" required>
       </div>
       <div class="dialog-actions">
         <button class="button secondary" id="cancel-dialog" type="button">Отмена</button>
@@ -280,9 +272,10 @@
       </div>
     </form>
   </dialog>
+  <form id="csrf-token-form" hidden>{% csrf_token %}</form>
   <output class="toast" id="toast" aria-live="polite"></output>
 
-  <script src="/frontend/js/app.js"></script>
+  <script src="{% static 'js/app.js' %}"></script>
 </body>
 </html>
         
