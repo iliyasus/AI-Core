@@ -17,6 +17,12 @@ const navButtons = [...document.querySelectorAll(".nav-button")];
 const toast = document.getElementById("toast");
 let toastTimer;
 
+document.getElementById("reset-demo").addEventListener("click", () => {
+  if (!window.confirm("Сбросить весь прогресс и вернуть исходное состояние прототипа?")) return;
+  try { localStorage.removeItem("craftPathsPrototype"); } catch (_) {}
+  window.location.reload();
+});
+
 function showToast(message, success = false) {
   toast.textContent = message;
   toast.classList.toggle("success", success);
@@ -91,8 +97,8 @@ function refreshState() {
       ? `Ты освоил(а) вторую профессию — ${state.secondProfession}. Теперь поселение может рассчитывать на тебя в двух ремёслах.`
       : "Ты достиг(ла) 5 уровня — выбери вторую профессию на странице «Профессии».";
   const gatherButton = document.getElementById("gather-button");
-  gatherButton.disabled = state.level >= 5;
-  gatherButton.innerHTML = state.level >= 5 ? "Новый уровень открыт" : "Собрать лунницы <span aria-hidden=\"true\">＋</span>";
+  gatherButton.disabled = false;
+  gatherButton.innerHTML = "Собрать лунницы <span aria-hidden=\"true\">＋</span>";
   const craftButton = document.getElementById("craft-button");
   const hasAlchemy = state.secondProfession === "Алхимик";
   const hasIngredients = state.herbs >= 2 && state.ore >= 1;
@@ -164,15 +170,18 @@ state.completedOrders.forEach(orderId => {
 });
 
 document.getElementById("gather-button").addEventListener("click", () => {
-  if (state.level >= 5) return;
   state.herbs += 1;
-  state.xp += 24;
-  if (state.xp >= 100) {
-    state.level += 1;
-    state.xp = 0;
-    showToast("Новый уровень! Выбери дополнительную профессию.", true);
+  if (state.level < 5) {
+    state.xp += 24;
+    if (state.xp >= 100) {
+      state.level = 5;
+      state.xp = 0;
+      showToast("Новый уровень! Выбери дополнительную профессию.", true);
+    } else {
+      showToast("Ты собрал(а) лунницу. +24 опыта травника.", true);
+    }
   } else {
-    showToast("Ты собрал(а) лунницу. +24 опыта травника.", true);
+    showToast("Ты собрал(а) лунницу.", true);
   }
   refreshState();
 });
@@ -245,9 +254,9 @@ document.getElementById("order-form").addEventListener("submit", event => {
   const card = document.createElement("article");
   card.className = "order-card";
   card.dataset.profession = "Травник";
-  card.dataset.search = `${item} ${want} Элина травник`.toLowerCase();
+  card.dataset.search = `${item} ${want} Balabay Iliyas травник`.toLowerCase();
   card.innerHTML = `
-    <div class="order-main"><div class="item-art" aria-hidden="true">${icons[item]}</div><div><div class="order-type">Предлагаю · Травник</div><div class="order-title">${item} · ${amount} шт.</div><div class="order-meta">Элина Вереск · хочу взамен: ${escapeText(want)}</div></div></div>
+    <div class="order-main"><div class="item-art" aria-hidden="true">${icons[item]}</div><div><div class="order-type">Предлагаю · Травник</div><div class="order-title">${item} · ${amount} шт.</div><div class="order-meta">Balabay Iliyas · хочу взамен: ${escapeText(want)}</div></div></div>
     <div class="order-action"><span class="order-price">⇄ обмен</span><button class="button small" type="button" disabled>Моё предложение</button></div>`;
   document.getElementById("market-list").prepend(card);
   dialog.close();
