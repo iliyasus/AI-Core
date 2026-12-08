@@ -8,6 +8,7 @@ from .models import Inventory, PlayerProfile, PlayerQuest
 
 @receiver(post_save, sender=get_user_model())
 def create_player_state(sender, instance, created, **kwargs):
+    """Создаёт профиль, стартовую сумку и личные поручения при регистрации."""
     if not created:
         return
     PlayerProfile.objects.create(user=instance)

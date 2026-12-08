@@ -19,6 +19,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from game import views as game_views
 
+# Центральные маршруты проекта: админка, вход, регистрация и игровое приложение.
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("accounts/login/", auth_views.LoginView.as_view(template_name="registration/login.html"), name="login"),

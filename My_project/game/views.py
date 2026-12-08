@@ -1,21 +1,22 @@
+"""HTTP-обработчики регистрации, игрового интерфейса и JSON API."""
+
 import json
 
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
-from .forms import RegistrationForm
 from .constants import (
     INITIAL_INVENTORY,
     PROFESSION_DETAILS,
     RESOURCE_ICONS,
     RESOURCE_PROFESSIONS,
 )
+from .forms import RegistrationForm
 from .models import Inventory, PlayerProfile, Profession, TradeOffer, TradeReceipt
 from .services import (
     ActionLimitError,
@@ -32,6 +33,7 @@ from .services import (
 
 
 def register(request):
+    """Создаёт аккаунт вместе с выбранной стартовой профессией и открывает игру."""
     if request.user.is_authenticated:
         return redirect("game")
     form = RegistrationForm(request.POST or None)
@@ -49,10 +51,12 @@ def register(request):
 
 @login_required
 def game(request):
+    """Показывает игровую страницу только вошедшему пользователю."""
     return render(request, "index.html")
 
 
 def _offer_payload(offer, current_user):
+    """Преобразует предложение обмена в данные для интерфейса текущего игрока."""
     owner_profile = offer.owner.player_profile
     return {
         "id": offer.pk,
@@ -72,6 +76,7 @@ def _offer_payload(offer, current_user):
 
 
 def _state_payload(user):
+    """Собирает профиль, инвентарь, проекты, поручения и обмены для клиента."""
     profile = PlayerProfile.objects.get(user=user)
     inventory = {entry.resource: entry.quantity for entry in Inventory.objects.filter(user=user)}
     for resource, quantity in INITIAL_INVENTORY.items():
@@ -144,10 +149,12 @@ def _state_payload(user):
 @login_required
 @require_GET
 def api_state(request):
+    """Возвращает актуальное игровое состояние текущего аккаунта."""
     return JsonResponse(_state_payload(request.user))
 
 
 def _read_json(request):
+    """Читает JSON-объект тела запроса; невалидный ввод обозначает значением None."""
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -156,12 +163,14 @@ def _read_json(request):
 
 
 def _json_error(message, status=400):
+    """Формирует единый JSON-ответ для ошибок API."""
     return JsonResponse({"error": message}, status=status)
 
 
 @login_required
 @require_POST
 def choose_profession(request):
+    """Проверяет условия и сохраняет единственную дополнительную профессию."""
     data = _read_json(request)
     if data is None:
         return _json_error("Некорректные данные запроса.")
@@ -186,6 +195,7 @@ def choose_profession(request):
 @login_required
 @require_POST
 def perform_action(request):
+    """Передаёт игровое действие сервису и формирует понятное сообщение для игрока."""
     data = _read_json(request)
     if data is None:
         return _json_error("Некорректные данные запроса.")
@@ -216,6 +226,7 @@ def perform_action(request):
 @login_required
 @require_POST
 def contribute_project(request):
+    """Обрабатывает вклад игрока в текущий проект поселения."""
     data = _read_json(request)
     if data is None:
         return _json_error("Некорректные данные запроса.")
@@ -235,6 +246,7 @@ def contribute_project(request):
 
 @login_required
 def offers(request):
+    """Возвращает объявления обмена или создаёт новое предложение."""
     if request.method == "GET":
         return JsonResponse({"offers": _state_payload(request.user)["offers"]})
     if request.method != "POST":
@@ -261,6 +273,7 @@ def offers(request):
 @login_required
 @require_POST
 def accept_offer(request, offer_id):
+    """Принимает предложение обмена после серверной проверки ресурсов."""
     try:
         accept_trade_offer(request.user, offer_id)
     except TradeOffer.DoesNotExist:
@@ -273,6 +286,7 @@ def accept_offer(request, offer_id):
 @login_required
 @require_POST
 def cancel_offer(request, offer_id):
+    """Отменяет предложение владельца и возвращает зарезервированный ресурс."""
     try:
         cancel_trade_offer(request.user, offer_id)
     except TradeOffer.DoesNotExist:
@@ -285,5 +299,6 @@ def cancel_offer(request, offer_id):
 @login_required
 @require_POST
 def clear_history(request):
+    """Удаляет историю обменов только у текущего пользователя."""
     TradeReceipt.objects.filter(user=request.user).delete()
     return JsonResponse({"message": "История сделок очищена для вашего аккаунта."})

@@ -3,8 +3,8 @@ from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.test import TestCase
-from django.utils import timezone
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import (
     Inventory,
@@ -21,13 +21,17 @@ from .models import (
 
 
 class GameApiTests(TestCase):
+    """Проверяет API, игровые правила и сохранение состояния аккаунтов."""
+
     def setUp(self):
+        """Создаёт двух игроков и авторизует владельца для каждого сценария."""
         self.owner = User.objects.create_user(username="owner", password="StrongPass!123")
         self.neighbor = User.objects.create_user(username="neighbor", password="StrongPass!123")
         self.owner_profile = self.owner.player_profile
         self.client.force_login(self.owner)
 
     def post_json(self, url, payload=None):
+        """Отправляет тестовый JSON-запрос к игровому API."""
         return self.client.post(
             url,
             data=json.dumps(payload or {}),
@@ -35,9 +39,11 @@ class GameApiTests(TestCase):
         )
 
     def quantity(self, user, resource):
+        """Читает количество выбранного ресурса у игрока."""
         return Inventory.objects.get(user=user, resource=resource).quantity
 
     def test_game_page_and_state_api_are_ready_for_the_client(self):
+        """Проверяет стартовое состояние и форму ответа, ожидаемую интерфейсом."""
         page = self.client.get(reverse("game"))
         state = self.client.get(reverse("api_state"))
 
@@ -69,6 +75,7 @@ class GameApiTests(TestCase):
         self.assertEqual(len(state.json()["personal_quests"]), 2)
 
     def test_registration_creates_a_profile_and_initial_inventory(self):
+        """Новый аккаунт получает выбранную профессию, ресурсы и поручения."""
         self.client.logout()
         response = self.client.post(
             reverse("register"),
@@ -91,6 +98,7 @@ class GameApiTests(TestCase):
         self.assertEqual(PlayerQuest.objects.filter(user=player).count(), 2)
 
     def test_profession_action_persists_inventory_and_xp(self):
+        """Сбор увеличивает запас и начисляет опыт без прежнего демо-старта."""
         response = self.post_json(reverse("perform_action"), {"action": "gather_herbs"})
 
         self.assertEqual(response.status_code, 200)
@@ -101,6 +109,7 @@ class GameApiTests(TestCase):
         self.assertEqual(self.owner_profile.xp, 24)
 
     def test_new_professions_gather_their_configured_resources(self):
+        """Проверяет сбор новых ресурсов и возможность обменять их между игроками."""
         self.owner_profile.profession = Profession.LUMBERJACK
         self.owner_profile.save(update_fields=("profession",))
 
@@ -131,6 +140,7 @@ class GameApiTests(TestCase):
         self.assertEqual(offer_response.status_code, 201)
 
     def test_gathering_potion_doubles_exactly_five_actions(self):
+        """Зелье удваивает пять сборов, после чего действует обычная добыча."""
         self.owner_profile.second_profession = Profession.ALCHEMIST
         self.owner_profile.save(update_fields=("second_profession",))
 
@@ -162,6 +172,7 @@ class GameApiTests(TestCase):
         self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), 60)
 
     def test_gathering_potion_cannot_be_used_twice_while_active(self):
+        """Пока усиление активно, повторное применение не расходует предмет."""
         first_use = self.post_json(reverse("perform_action"), {"action": "use_potion"})
         second_use = self.post_json(reverse("perform_action"), {"action": "use_potion"})
 
@@ -172,6 +183,7 @@ class GameApiTests(TestCase):
         self.assertEqual(self.owner_profile.gathering_boost_actions, 5)
 
     def test_second_profession_unlocks_at_level_five(self):
+        """Дополнительная профессия недоступна до пятого уровня."""
         locked_response = self.post_json(
             reverse("choose_profession"),
             {"profession": Profession.FISHER},
@@ -190,6 +202,7 @@ class GameApiTests(TestCase):
         self.assertEqual(self.owner_profile.second_profession, Profession.FISHER)
 
     def test_trade_acceptance_moves_both_resources_and_creates_private_receipts(self):
+        """Успешный обмен меняет оба инвентаря и создаёт личные квитанции."""
         offer_response = self.post_json(
             reverse("offers"),
             {
@@ -217,6 +230,7 @@ class GameApiTests(TestCase):
         self.assertEqual(TradeReceipt.objects.filter(user=self.owner).count(), 1)
 
     def test_cancelling_offer_returns_escrowed_resource(self):
+        """Отмена предложения возвращает владельцу зарезервированный ресурс."""
         response = self.post_json(
             reverse("offers"),
             {
@@ -237,6 +251,7 @@ class GameApiTests(TestCase):
         self.assertEqual(offer.status, TradeOffer.Status.CANCELLED)
 
     def test_insufficient_resources_do_not_complete_trade(self):
+        """Обмен остаётся открытым, если у принимающего не хватает ресурсов."""
         response = self.post_json(
             reverse("offers"),
             {
@@ -258,6 +273,7 @@ class GameApiTests(TestCase):
         self.assertEqual(offer.status, TradeOffer.Status.OPEN)
 
     def test_action_limit_is_five_per_rolling_hour_and_shared_with_crafting(self):
+        """Сбор и крафт используют общий лимит, который сервер проверяет."""
         self.owner_profile.level = 5
         self.owner_profile.second_profession = Profession.ALCHEMIST
         self.owner_profile.save(update_fields=("level", "second_profession"))
@@ -287,6 +303,7 @@ class GameApiTests(TestCase):
         self.assertEqual(quota["remaining"], 0)
 
     def test_action_limit_releases_actions_after_one_hour(self):
+        """Старое действие перестаёт занимать квоту после истечения часа."""
         for _ in range(5):
             response = self.post_json(
                 reverse("perform_action"),
@@ -307,6 +324,7 @@ class GameApiTests(TestCase):
         self.assertEqual(ProfessionAction.objects.filter(user=self.owner).count(), 1)
 
     def test_settlement_project_is_shared_and_rewards_its_contributors(self):
+        """Завершение общего проекта открывает следующий этап и платит участникам."""
         project = SettlementProject.objects.get(slug="old-bridge")
         ProjectRequirement.objects.filter(
             project=project,
@@ -355,6 +373,7 @@ class GameApiTests(TestCase):
         )
 
     def test_settlement_rejects_unneeded_resources_without_spending_them(self):
+        """Ненужный проекту ресурс отклоняется без списания из инвентаря."""
         response = self.post_json(
             reverse("contribute_project"),
             {
@@ -369,6 +388,7 @@ class GameApiTests(TestCase):
         self.assertEqual(SettlementContribution.objects.filter(user=self.owner).count(), 0)
 
     def test_personal_village_quest_rewards_three_contributions(self):
+        """Три вклада завершают личное поручение и начисляют награду."""
         project = SettlementProject.objects.get(order=1)
         ProjectRequirement.objects.filter(
             project=project,

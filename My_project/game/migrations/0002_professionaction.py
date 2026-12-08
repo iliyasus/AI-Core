@@ -6,6 +6,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """Добавляет журнал ремесленных действий для ограничения опыта."""
 
     dependencies = [
         ('game', '0001_initial'),

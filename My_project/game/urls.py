@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 
+# Связывает игровые страницы и API-маршруты с их обработчиками.
 urlpatterns = [
     path("", views.game, name="game"),
     path("api/state/", views.api_state, name="api_state"),

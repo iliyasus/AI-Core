@@ -11,6 +11,7 @@
 </head>
 <body>
   <div class="app-shell">
+    <!-- Боковая панель отвечает за навигацию, краткий профиль и выход из аккаунта. -->
     <aside class="sidebar" aria-label="Основная навигация">
       <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>Пути ремесла</span></div>
       <div class="nav-label">Поселение Миролесье</div>
@@ -33,6 +34,7 @@
       </form>
     </aside>
 
+    <!-- В основной области показываются разделы игры и серверное состояние игрока. -->
     <main class="main">
       <header class="topbar">
         <div class="breadcrumbs">Миролесье <span aria-hidden="true">/</span> <strong id="crumb-title">Обзор</strong></div>
@@ -47,6 +49,7 @@
         </div>
       {% endif %}
 
+      <!-- Главная сводка: ресурсы, поручения, общие проекты и объявления обмена. -->
       <section class="page active" id="view-overview" aria-labelledby="overview-title">
         <div class="welcome-banner">
           <div class="banner-copy">
@@ -112,6 +115,7 @@
         </div>
       </section>
 
+      <!-- Карточки профессий и рецепт зелья создаются или обновляются скриптом из API. -->
       <section class="page" id="view-professions" aria-labelledby="professions-title">
         <div class="page-heading">
           <div class="section-intro">
@@ -154,6 +158,7 @@
         </section>
       </section>
 
+      <!-- Рынок содержит фильтры, список обменов, инвентарь и личную историю. -->
       <section class="page" id="view-market" aria-labelledby="market-title">
         <div class="page-heading">
           <div class="section-intro">
@@ -198,6 +203,7 @@
     </main>
   </div>
 
+  <!-- Диалог создания предложения; варианты ресурсов загружаются из игрового API. -->
   <dialog id="order-dialog" aria-labelledby="dialog-title">
     <form class="dialog-inner" id="order-form">
       <div class="dialog-head">
@@ -226,9 +232,11 @@
       </div>
     </form>
   </dialog>
+  <!-- Скрытая форма предоставляет JavaScript CSRF-токен для POST-запросов. -->
   <form id="csrf-token-form" hidden>{% csrf_token %}</form>
   <output class="toast" id="toast" aria-live="polite"></output>
 
+  <!-- Подключает обработчики интерфейса после разметки всех игровых разделов. -->
   <script src="{% static 'js/app.js' %}"></script>
 </body>
 </html>

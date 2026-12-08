@@ -6,6 +6,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """Создаёт первоначальные таблицы профилей, инвентаря и обменов."""
 
     initial = True
 

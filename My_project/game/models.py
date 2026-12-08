@@ -5,6 +5,8 @@ from django.db.models import Q
 
 
 class Profession(models.TextChoices):
+    """Профессии персонажа, которые можно выбрать при регистрации или развитии."""
+
     HERBALIST = "herbalist", "Травник"
     MINER = "miner", "Шахтёр"
     ALCHEMIST = "alchemist", "Алхимик"
@@ -18,6 +20,8 @@ class Profession(models.TextChoices):
 
 
 class PlayerProfile(models.Model):
+    """Игровой прогресс и выбранные ремёсла, связанные с аккаунтом один к одному."""
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="player_profile")
     profession = models.CharField(max_length=20, choices=Profession.choices, default=Profession.HERBALIST)
     second_profession = models.CharField(max_length=20, choices=Profession.choices, blank=True, default="")
@@ -28,6 +32,7 @@ class PlayerProfile(models.Model):
 
     @property
     def xp_required(self):
+        """Возвращает порог опыта для следующего уровня."""
         return 100 + max(0, self.level - 4) * 50
 
     def __str__(self):
@@ -35,7 +40,11 @@ class PlayerProfile(models.Model):
 
 
 class Inventory(models.Model):
+    """Количество каждого типа ресурса в сумке отдельного игрока."""
+
     class Resource(models.TextChoices):
+        """Допустимые игровые ресурсы и их подписи для интерфейса."""
+
         HERBS = "herbs", "Лунницы"
         ORE = "ore", "Железная руда"
         MUSHROOMS = "mushrooms", "Лесные грибы"
@@ -66,6 +75,7 @@ class Inventory(models.Model):
     quantity = models.PositiveIntegerField(default=0)
 
     class Meta:
+        # У игрока должна быть одна строка на ресурс, а количество не может быть отрицательным.
         constraints = [
             models.UniqueConstraint(fields=("user", "resource"), name="unique_inventory_resource_per_user"),
             models.CheckConstraint(condition=Q(quantity__gte=0), name="inventory_quantity_nonnegative"),
@@ -76,6 +86,8 @@ class Inventory(models.Model):
 
 
 class ProfessionAction(models.Model):
+    """Запись успешного действия для расчёта часового лимита."""
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profession_actions")
     action = models.CharField(max_length=32)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -87,6 +99,8 @@ class ProfessionAction(models.Model):
 
 
 class PlayerQuest(models.Model):
+    """Личный прогресс игрока по одному из заданий."""
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="player_quests")
     key = models.CharField(max_length=32)
     progress = models.PositiveSmallIntegerField(default=0)
@@ -99,6 +113,8 @@ class PlayerQuest(models.Model):
 
 
 class SettlementProject(models.Model):
+    """Общий этап развития поселения, видимый всем игрокам."""
+
     slug = models.SlugField(max_length=40, unique=True)
     title = models.CharField(max_length=100)
     description = models.TextField()
@@ -114,6 +130,8 @@ class SettlementProject(models.Model):
 
 
 class ProjectRequirement(models.Model):
+    """Количество конкретного ресурса, необходимое для проекта."""
+
     project = models.ForeignKey(SettlementProject, on_delete=models.CASCADE, related_name="requirements")
     resource = models.CharField(max_length=16, choices=Inventory.Resource.choices)
     quantity = models.PositiveSmallIntegerField()
@@ -126,6 +144,8 @@ class ProjectRequirement(models.Model):
 
 
 class SettlementContribution(models.Model):
+    """Вклад игрока в общий проект поселения."""
+
     project = models.ForeignKey(SettlementProject, on_delete=models.CASCADE, related_name="contributions")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="settlement_contributions")
     resource = models.CharField(max_length=16, choices=Inventory.Resource.choices)
@@ -142,7 +162,11 @@ class SettlementContribution(models.Model):
 
 
 class TradeOffer(models.Model):
+    """Предложение обмена; выставленный ресурс резервируется до принятия или отмены."""
+
     class Status(models.TextChoices):
+        """Состояния жизненного цикла предложения обмена."""
+
         OPEN = "open", "Открыто"
         COMPLETED = "completed", "Завершено"
         CANCELLED = "cancelled", "Отменено"
@@ -171,6 +195,7 @@ class TradeOffer(models.Model):
         ]
 
     def clean(self):
+        """Запрещает обмен ресурса на тот же самый ресурс."""
         if self.offered_resource == self.wanted_resource:
             raise ValidationError("Для обмена нужно выбрать разные ресурсы.")
 
@@ -179,6 +204,8 @@ class TradeOffer(models.Model):
 
 
 class TradeReceipt(models.Model):
+    """Личная запись о завершённой сделке для участника обмена."""
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="trade_receipts")
     offer = models.ForeignKey(TradeOffer, on_delete=models.CASCADE, related_name="receipts")
     result = models.CharField(max_length=240)

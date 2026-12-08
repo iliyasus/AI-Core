@@ -1,6 +1,9 @@
+// Названия экранов и данные, которые API передаёт для ресурсов и профессий.
 const titles = { overview: "Обзор", professions: "Профессии", market: "Обмен" };
 const resourceIcons = {};
 const resourceProfessions = {};
+
+// Элементы интерфейса и таймеры, которые переиспользуются между обновлениями.
 const pages = [...document.querySelectorAll(".page")];
 const navButtons = [...document.querySelectorAll(".nav-button")];
 const toast = document.getElementById("toast");
@@ -9,6 +12,7 @@ let toastTimer;
 let quotaRefreshTimer;
 let gameState;
 
+// Показывает короткое уведомление об успешном действии или ошибке.
 function showToast(message, success = false) {
   toast.textContent = message;
   toast.classList.toggle("success", success);
@@ -17,6 +21,7 @@ function showToast(message, success = false) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
 }
 
+// Переключает экран приложения, отмечает раздел навигации и возвращает страницу наверх.
 function goTo(view) {
   if (!titles[view]) return;
   pages.forEach(page => page.classList.toggle("active", page.id === `view-${view}`));
@@ -28,6 +33,7 @@ function goTo(view) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// Отправляет запрос к API, добавляет CSRF-токен для POST и сообщает об ошибках сервера.
 async function requestJson(url, options = {}) {
   const headers = { Accept: "application/json", ...options.headers };
   if (options.method === "POST") {
@@ -44,10 +50,12 @@ async function requestJson(url, options = {}) {
   return payload;
 }
 
+// Обновляет текст во всех элементах, соответствующих CSS-селектору.
 function setAllText(selector, value) {
   document.querySelectorAll(selector).forEach(node => { node.textContent = value; });
 }
 
+// Перестраивает список ресурсов и обновляет их количества в других частях страницы.
 function renderInventory(inventory, resources) {
   const list = document.getElementById("inventory-list");
   list.replaceChildren(...resources.map(resource => {
@@ -70,6 +78,7 @@ function renderInventory(inventory, resources) {
   });
 }
 
+// Заполняет списки ресурсов для обмена и профессий для фильтра объявлений.
 function renderTradeOptions(resources, professions) {
   ["offer-item", "offer-want"].forEach(id => {
     const select = document.getElementById(id);
@@ -89,102 +98,104 @@ function renderTradeOptions(resources, professions) {
   filter.value = professions.some(profession => profession.value === selected) ? selected : "all";
 }
 
-function renderProfessionCards(profile, professions) {
-  const grid = document.getElementById("profession-grid");
-  grid.replaceChildren(...professions.map(professionInfo => {
-    const card = document.createElement("article");
-    card.className = "profession-card";
-    card.dataset.profession = professionInfo.value;
+// Создаёт карточку профессии и кнопки её действий из данных API.
+function createProfessionCard(professionInfo) {
+  const card = document.createElement("article");
+  card.className = "profession-card";
+  card.dataset.profession = professionInfo.value;
 
-    const top = document.createElement("div");
-    top.className = "profession-card-top";
-    const emblem = document.createElement("div");
-    emblem.className = "profession-emblem";
-    emblem.setAttribute("aria-hidden", "true");
-    emblem.textContent = professionInfo.icon;
-    const tag = document.createElement("span");
-    tag.className = "tag";
-    top.append(emblem, tag);
+  const top = document.createElement("div");
+  top.className = "profession-card-top";
+  const emblem = document.createElement("div");
+  emblem.className = "profession-emblem";
+  emblem.setAttribute("aria-hidden", "true");
+  emblem.textContent = professionInfo.icon;
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  top.append(emblem, tag);
 
-    const title = document.createElement("h2");
-    title.textContent = professionInfo.label;
-    const description = document.createElement("p");
-    description.textContent = professionInfo.description;
-    const note = document.createElement("div");
-    note.className = "lock-copy";
+  const title = document.createElement("h2");
+  title.textContent = professionInfo.label;
+  const description = document.createElement("p");
+  description.textContent = professionInfo.description;
+  const note = document.createElement("div");
+  note.className = "lock-copy";
 
-    const chooseButton = document.createElement("button");
-    chooseButton.type = "button";
-    chooseButton.dataset.selectProfession = "";
-    chooseButton.textContent = "Выбрать профессию";
-    const actions = document.createElement("div");
-    actions.className = "profession-actions";
-    professionInfo.actions.forEach(action => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.professionAction = action.id;
-      button.className = "button secondary";
-      button.textContent = action.label;
-      actions.append(button);
-    });
-    card.append(top, title, description, note, chooseButton, actions);
-    return card;
-  }));
-
-  grid.querySelectorAll(".profession-card[data-profession]").forEach(card => {
-    const profession = card.dataset.profession;
-    const isPrimary = profession === profile.profession;
-    const isSecondary = profession === profile.second_profession;
-    const isActive = isPrimary || isSecondary;
-    const isLocked = !isActive && !profile.can_choose_second;
-
-    card.classList.toggle("selected", isPrimary);
-    card.classList.toggle("chosen", isSecondary);
-    card.classList.toggle("locked", isLocked);
-
-    const tag = card.querySelector(".tag");
-    tag.classList.toggle("lock", isLocked);
-    tag.textContent = isPrimary
-      ? "ОСНОВНОЕ РЕМЕСЛО"
-      : isSecondary
-        ? "ВТОРАЯ ПРОФЕССИЯ"
-        : isLocked
-          ? "ОТКРОЕТСЯ НА 5 УР."
-          : profile.second_profession
-            ? "СЛОТ ИСПОЛЬЗОВАН"
-            : "ДОСТУПНА";
-
-    const note = card.querySelector(".lock-copy");
-    note.textContent = isPrimary
-      ? "Это твоё стартовое ремесло."
-      : isSecondary
-        ? "Профессия освоена. Её действие доступно."
-        : isLocked
-          ? `До 5 уровня осталось ${Math.max(0, profile.xp_required - profile.xp)} опыта.`
-          : profile.second_profession
-            ? "Можно освоить только одну дополнительную профессию."
-            : "Выбери эту профессию как дополнительное ремесло.";
-
-    const chooseButton = card.querySelector("[data-select-profession]");
-    chooseButton.disabled = isActive || !profile.can_choose_second;
-    chooseButton.className = isActive || !profile.can_choose_second
-      ? "button secondary profession-choice"
-      : "button profession-choice";
-    chooseButton.textContent = isPrimary
-      ? "Основная профессия"
-      : isSecondary
-        ? "Уже выбрана"
-        : profile.can_choose_second
-          ? "Выбрать профессию"
-          : "Пока недоступно";
-
-    card.querySelectorAll("[data-profession-action]").forEach(actionButton => {
-      const canPerformAction = isActive && gameState.action_quota.remaining > 0;
-      actionButton.disabled = !canPerformAction;
-      actionButton.className = canPerformAction ? "button" : "button secondary";
-    });
+  const chooseButton = document.createElement("button");
+  chooseButton.type = "button";
+  chooseButton.dataset.selectProfession = "";
+  chooseButton.textContent = "Выбрать профессию";
+  const actions = document.createElement("div");
+  actions.className = "profession-actions";
+  professionInfo.actions.forEach(action => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.professionAction = action.id;
+    button.className = "button secondary";
+    button.textContent = action.label;
+    actions.append(button);
   });
+  card.append(top, title, description, note, chooseButton, actions);
+  return card;
+}
 
+// Обновляет доступность профессии и её кнопок в соответствии с прогрессом игрока.
+function updateProfessionCard(card, profile) {
+  const profession = card.dataset.profession;
+  const isPrimary = profession === profile.profession;
+  const isSecondary = profession === profile.second_profession;
+  const isActive = isPrimary || isSecondary;
+  const isLocked = !isActive && !profile.can_choose_second;
+
+  card.classList.toggle("selected", isPrimary);
+  card.classList.toggle("chosen", isSecondary);
+  card.classList.toggle("locked", isLocked);
+
+  const tag = card.querySelector(".tag");
+  tag.classList.toggle("lock", isLocked);
+  tag.textContent = isPrimary
+    ? "ОСНОВНОЕ РЕМЕСЛО"
+    : isSecondary
+      ? "ВТОРАЯ ПРОФЕССИЯ"
+      : isLocked
+        ? "ОТКРОЕТСЯ НА 5 УР."
+        : profile.second_profession
+          ? "СЛОТ ИСПОЛЬЗОВАН"
+          : "ДОСТУПНА";
+
+  const note = card.querySelector(".lock-copy");
+  note.textContent = isPrimary
+    ? "Это твоё стартовое ремесло."
+    : isSecondary
+      ? "Профессия освоена. Её действие доступно."
+      : isLocked
+        ? `До 5 уровня осталось ${Math.max(0, profile.xp_required - profile.xp)} опыта.`
+        : profile.second_profession
+          ? "Можно освоить только одну дополнительную профессию."
+          : "Выбери эту профессию как дополнительное ремесло.";
+
+  const chooseButton = card.querySelector("[data-select-profession]");
+  chooseButton.disabled = isActive || !profile.can_choose_second;
+  chooseButton.className = isActive || !profile.can_choose_second
+    ? "button secondary profession-choice"
+    : "button profession-choice";
+  chooseButton.textContent = isPrimary
+    ? "Основная профессия"
+    : isSecondary
+      ? "Уже выбрана"
+      : profile.can_choose_second
+        ? "Выбрать профессию"
+        : "Пока недоступно";
+
+  card.querySelectorAll("[data-profession-action]").forEach(actionButton => {
+    const canPerformAction = isActive && gameState.action_quota.remaining > 0;
+    actionButton.disabled = !canPerformAction;
+    actionButton.className = canPerformAction ? "button" : "button secondary";
+  });
+}
+
+// Показывает состояние рецепта и применения зелья изобилия.
+function renderAlchemyPanel(profile) {
   const canCraft = [profile.profession, profile.second_profession].includes("alchemist");
   const hasIngredients = gameState.inventory.herbs >= 2 && gameState.inventory.ore >= 1;
   const craftButton = document.getElementById("craft-button");
@@ -210,6 +221,16 @@ function renderProfessionCards(profile, professions) {
       : `Зелий изобилия в сумке: ${gameState.inventory.potions || 0}.`;
 }
 
+// Отрисовывает все профессии, затем обновляет их состояние и панель алхимии.
+function renderProfessionCards(profile, professions) {
+  const grid = document.getElementById("profession-grid");
+  const cards = professions.map(createProfessionCard);
+  grid.replaceChildren(...cards);
+  cards.forEach(card => updateProfessionCard(card, profile));
+  renderAlchemyPanel(profile);
+}
+
+// Показывает лимит опыта и автоматически обновляет его, когда действие освободится.
 function renderActionQuota(quota) {
   clearTimeout(quotaRefreshTimer);
   let message = `Действия с опытом за последний час: ${quota.used}/${quota.limit}. Осталось ${quota.remaining}.`;
@@ -231,6 +252,7 @@ function renderActionQuota(quota) {
   });
 }
 
+// Создаёт карточки личных поручений с прогрессом и наградами.
 function renderPersonalQuests(quests) {
   const list = document.getElementById("personal-quests");
   const cards = quests.map(quest => {
@@ -270,6 +292,7 @@ function renderPersonalQuests(quests) {
   list.replaceChildren(...cards);
 }
 
+// Создаёт представление одного общего проекта и формы внесения ресурсов.
 function createProjectCard(project) {
   const card = document.createElement("article");
   card.className = `settlement-project ${project.status}`;
@@ -348,6 +371,7 @@ function createProjectCard(project) {
   return card;
 }
 
+// Обновляет список общих проектов или показывает подсказку, если список пуст.
 function renderSettlementProjects(projects) {
   const list = document.getElementById("settlement-projects");
   if (!projects.length) {
@@ -360,6 +384,7 @@ function renderSettlementProjects(projects) {
   list.replaceChildren(...projects.map(createProjectCard));
 }
 
+// Формирует одну запись истории обменов с датой и именем партнёра.
 function createHistoryEntry(entry) {
   const item = document.createElement("article");
   item.className = "history-entry";
@@ -378,12 +403,14 @@ function createHistoryEntry(entry) {
   return item;
 }
 
+// Отображает историю сделок и сообщение, если она пока пуста.
 function renderHistory(entries) {
   const list = document.getElementById("trade-history-list");
   list.replaceChildren(...entries.map(createHistoryEntry));
   document.getElementById("empty-history").hidden = entries.length !== 0;
 }
 
+// Создаёт объявление обмена с кнопкой принятия или отмены.
 function createOfferCard(offer) {
   const card = document.createElement("article");
   card.className = "order-card";
@@ -438,6 +465,7 @@ function createOfferCard(offer) {
   return card;
 }
 
+// Перестраивает доску обмена, краткий список на главной и применяет текущие фильтры.
 function renderOffers(offers) {
   const marketList = document.getElementById("market-list");
   marketList.replaceChildren(...offers.map(createOfferCard));
@@ -446,6 +474,7 @@ function renderOffers(offers) {
   applyFilters();
 }
 
+// Показывает несколько последних предложений на главном экране.
 function renderDashboardOffers(offers) {
   const list = document.getElementById("dashboard-offers");
   list.replaceChildren();
@@ -473,6 +502,7 @@ function renderDashboardOffers(offers) {
   });
 }
 
+// Показывает первое активное предложение как заметный блок на главной.
 function renderFeaturedOffer(offers) {
   const feature = document.getElementById("featured-offer");
   const title = feature.querySelector(".request-title");
@@ -487,6 +517,7 @@ function renderFeaturedOffer(offers) {
   caption.textContent = `Взамен: ${offer.wanted_quantity} ед. ${offer.wanted_label}`;
 }
 
+// Фильтрует объявления по введённому тексту и выбранной профессии.
 function applyFilters() {
   const query = document.getElementById("search-orders").value.trim().toLowerCase();
   const profession = document.getElementById("filter-orders").value;
@@ -500,6 +531,7 @@ function applyFilters() {
   document.getElementById("empty-orders").hidden = visible !== 0;
 }
 
+// Обновляет весь интерфейс из актуального состояния, полученного от сервера.
 function renderState(data) {
   gameState = data;
   const profile = data.profile;
@@ -548,11 +580,13 @@ function renderState(data) {
   renderHistory(data.history);
 }
 
+// Загружает состояние игрока и передаёт его функциям отрисовки.
 async function refreshState() {
   const data = await requestJson("/api/state/");
   renderState(data);
 }
 
+// Отправляет изменение на сервер, перечитывает состояние и показывает результат.
 async function mutate(url, body, successMessage) {
   try {
     const result = await requestJson(url, {
@@ -566,6 +600,7 @@ async function mutate(url, body, successMessage) {
   }
 }
 
+// Обработчики переходов между экранами.
 document.querySelectorAll("[data-view]").forEach(button => {
   button.addEventListener("click", () => goTo(button.dataset.view));
 });
@@ -573,6 +608,7 @@ document.querySelectorAll("[data-go]").forEach(button => {
   button.addEventListener("click", () => goTo(button.dataset.go));
 });
 
+// Один обработчик на контейнер обслуживает кнопки выбора профессий и ремесленные действия.
 document.getElementById("profession-grid").addEventListener("click", event => {
   const chooseButton = event.target.closest("[data-select-profession]");
   if (chooseButton) {
@@ -594,10 +630,12 @@ document.getElementById("use-potion-button").addEventListener("click", () => {
   mutate("/api/action/", { action: "use_potion" });
 });
 
+// Открытие и закрытие диалога создания торгового предложения.
 document.getElementById("open-order").addEventListener("click", () => dialog.showModal());
 document.getElementById("close-dialog").addEventListener("click", () => dialog.close());
 document.getElementById("cancel-dialog").addEventListener("click", () => dialog.close());
 
+// Проверяет форму предложения, отправляет её и очищает после успешной публикации.
 document.getElementById("order-form").addEventListener("submit", async event => {
   event.preventDefault();
   const payload = {
@@ -622,6 +660,7 @@ document.getElementById("order-form").addEventListener("submit", async event => 
   }
 });
 
+// Перехватывает отправку форм вклада и передаёт выбранный ресурс серверу.
 document.getElementById("settlement-projects").addEventListener("submit", event => {
   const form = event.target.closest("[data-project-contribution]");
   if (!form) return;
@@ -633,6 +672,7 @@ document.getElementById("settlement-projects").addEventListener("submit", event 
   });
 });
 
+// Обрабатывает принятие или отмену предложения прямо из карточки рынка.
 document.getElementById("market-list").addEventListener("click", event => {
   const button = event.target.closest("[data-offer-action]");
   if (!button) return;
@@ -643,6 +683,7 @@ document.getElementById("market-list").addEventListener("click", event => {
   mutate(url, {}, action === "accept" ? "Обмен завершён." : "Предложение отменено.");
 });
 
+// Очищает личную историю и обновляет список объявлений при изменении фильтров.
 document.getElementById("clear-history").addEventListener("click", () => {
   mutate("/api/history/clear/", {}, "История очищена только в этом аккаунте.");
 });

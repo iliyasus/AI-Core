@@ -1,3 +1,5 @@
+"""Игровые правила и атомарные операции над профилем, ресурсами и сделками."""
+
 from datetime import timedelta
 from math import ceil
 
@@ -19,22 +21,29 @@ from .models import (
     TradeReceipt,
 )
 
+# Лимит общий для сбора и крафта; период считается скользящим, а не календарным.
 ACTION_LIMIT = 5
 ACTION_WINDOW = timedelta(hours=1)
+# По описанию профессий строится таблица допустимых действий и выдаваемых ресурсов.
 ACTION_PROFESSIONS = {
     action: (profession, resource)
     for profession, details in PROFESSION_DETAILS.items()
     for action, resource, _ in details["actions"]
 }
 class GameRuleError(Exception):
+    """Ошибка игрового правила, которую можно безопасно показать игроку."""
+
     pass
 
 
 class ActionLimitError(GameRuleError):
+    """Игровое действие отклонено из-за исчерпанного часового лимита."""
+
     pass
 
 
 def _action_quota(user, now=None):
+    """Возвращает число действий за последний час и время ближайшего освобождения."""
     now = now or timezone.now()
     recent_actions = list(
         ProfessionAction.objects.filter(user=user, created_at__gt=now - ACTION_WINDOW)
@@ -54,6 +63,7 @@ def _action_quota(user, now=None):
 
 
 def get_action_quota(user):
+    """Подготавливает квоту действий к возврату через JSON API."""
     quota = _action_quota(user)
     if quota["next_available_at"] is not None:
         quota["next_available_at"] = quota["next_available_at"].isoformat()
@@ -61,6 +71,7 @@ def get_action_quota(user):
 
 
 def _require_action_capacity(user):
+    """Останавливает новое действие с опытом, если лимит уже исчерпан."""
     now = timezone.now()
     quota = _action_quota(user, now)
     if quota["remaining"] == 0:
@@ -71,6 +82,7 @@ def _require_action_capacity(user):
 
 
 def _record_action(user, action):
+    """Сохраняет действие и удаляет записи, которые уже вышли из часового окна."""
     now = timezone.now()
     ProfessionAction.objects.filter(
         user=user,
@@ -80,6 +92,7 @@ def _record_action(user, action):
 
 
 def _increment_personal_quest(user, key):
+    """Увеличивает прогресс поручения и начисляет награду при первом завершении."""
     definition = PERSONAL_QUESTS[key]
     quest, _ = PlayerQuest.objects.select_for_update().get_or_create(user=user, key=key)
     if quest.completed_at:
@@ -95,6 +108,7 @@ def _increment_personal_quest(user, key):
 
 
 def get_personal_quest_state(user):
+    """Возвращает список поручений игрока вместе с прогрессом и наградами."""
     saved_quests = {quest.key: quest for quest in PlayerQuest.objects.filter(user=user)}
     results = []
     for key, definition in PERSONAL_QUESTS.items():
@@ -116,6 +130,7 @@ def get_personal_quest_state(user):
 
 
 def get_settlement_project_state():
+    """Собирает общий прогресс проектов и определяет текущий открытый этап."""
     projects = list(
         SettlementProject.objects.prefetch_related("requirements").order_by("order")
     )
@@ -163,6 +178,7 @@ def get_settlement_project_state():
 
 
 def _award_xp(profile, amount):
+    """Начисляет опыт, повышает уровень при необходимости и сохраняет остаток XP."""
     profile.xp += amount
     leveled_up = False
     while profile.xp >= profile.xp_required:
@@ -175,6 +191,7 @@ def _award_xp(profile, amount):
 
 @transaction.atomic
 def perform_profession_action(user, action):
+    """Выполняет разрешённое действие профессии и обновляет ресурсы, опыт и поручение."""
     if action == "craft_potion":
         return craft_potion(user)
     if action == "use_potion":
@@ -184,6 +201,7 @@ def perform_profession_action(user, action):
         raise GameRuleError("Неизвестное ремесленное действие.")
 
     profession, resource = ACTION_PROFESSIONS[action]
+    # Блокировки не дают параллельным запросам потратить одну и ту же квоту или предмет.
     profile = PlayerProfile.objects.select_for_update().get(user=user)
     if profession not in (profile.profession, profile.second_profession):
         raise GameRuleError("Сначала выберите эту профессию.")
@@ -210,6 +228,7 @@ def perform_profession_action(user, action):
 
 @transaction.atomic
 def use_gathering_potion(user):
+    """Тратит зелье и включает удвоенную добычу на следующие пять сборов."""
     profile = PlayerProfile.objects.select_for_update().get(user=user)
     if profile.gathering_boost_actions:
         raise GameRuleError("Зелье уже действует. Сначала используй оставшиеся усиленные сборы.")
@@ -236,6 +255,7 @@ def use_gathering_potion(user):
 
 @transaction.atomic
 def craft_potion(user):
+    """Обменивает ингредиенты на зелье, начисляет опыт и учитывает лимит действий."""
     profile = PlayerProfile.objects.select_for_update().get(user=user)
     if Profession.ALCHEMIST not in (profile.profession, profile.second_profession):
         raise GameRuleError("Для создания зелий нужна профессия «Алхимик».")
@@ -266,6 +286,7 @@ def craft_potion(user):
 
 @transaction.atomic
 def contribute_to_settlement(user, project_id, resource, quantity):
+    """Вносит ресурс в активный общий проект и выплачивает награды участникам."""
     if type(project_id) is not int:
         raise GameRuleError("Обновите страницу и выберите текущий проект.")
     resource_values = {choice[0] for choice in Inventory.Resource.choices}
@@ -358,6 +379,7 @@ def contribute_to_settlement(user, project_id, resource, quantity):
 
 @transaction.atomic
 def create_trade_offer(user, offered_resource, offered_quantity, wanted_resource, wanted_quantity):
+    """Проверяет обмен, резервирует предложенный ресурс и создаёт объявление."""
     resource_values = {choice[0] for choice in Inventory.Resource.choices}
     if offered_resource not in resource_values or wanted_resource not in resource_values:
         raise GameRuleError("Выберите ресурсы из списка.")
@@ -386,6 +408,7 @@ def create_trade_offer(user, offered_resource, offered_quantity, wanted_resource
 
 @transaction.atomic
 def accept_trade_offer(user, offer_id):
+    """Атомарно завершает открытый обмен и создаёт личные квитанции обеим сторонам."""
     offer = TradeOffer.objects.select_for_update().get(pk=offer_id)
     if offer.status != TradeOffer.Status.OPEN:
         raise GameRuleError("Это предложение уже недоступно.")
@@ -440,6 +463,7 @@ def accept_trade_offer(user, offer_id):
 
 @transaction.atomic
 def cancel_trade_offer(user, offer_id):
+    """Закрывает предложение владельца и возвращает зарезервированный ресурс."""
     offer = TradeOffer.objects.select_for_update().get(pk=offer_id)
     if offer.owner_id != user.id:
         raise GameRuleError("Отменить предложение может только его владелец.")

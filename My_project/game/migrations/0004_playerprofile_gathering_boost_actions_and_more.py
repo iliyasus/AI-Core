@@ -4,6 +4,7 @@ from django.db import migrations, models
 
 
 def seed_new_resources_and_projects(apps, schema_editor):
+    """Добавляет новые ресурсы существующим игрокам и расширяет проекты."""
     database = schema_editor.connection.alias
     Inventory = apps.get_model("game", "Inventory")
     ProjectRequirement = apps.get_model("game", "ProjectRequirement")
@@ -30,6 +31,7 @@ def seed_new_resources_and_projects(apps, schema_editor):
         "berries",
         "eggs",
     )
+    # Проверяем уже созданные строки, чтобы безопасно заполнить только отсутствующие.
     existing = set(
         Inventory.objects.using(database)
         .filter(resource__in=added_resources)
@@ -94,6 +96,7 @@ def seed_new_resources_and_projects(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """Добавляет профессии и ресурсы, заряд зелья и новые цели поселения."""
 
     dependencies = [
         ('game', '0003_settlementproject_playerquest_settlementcontribution_and_more'),

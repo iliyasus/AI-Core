@@ -15,6 +15,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Локальные значения подходят для разработки; production-секрет задаётся окружением.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "local-development-only-secret-key")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
@@ -47,6 +48,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        # Основной игровой HTML лежит во frontend, страницы входа — в templates.
         'DIRS': [BASE_DIR / "frontend", BASE_DIR / "templates"],
         'APP_DIRS': True,
         'OPTIONS': {
@@ -68,6 +70,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
+        # База расположена в корне My_project и создаётся командой migrate.
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }

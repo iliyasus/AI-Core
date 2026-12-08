@@ -3,6 +3,7 @@ from django.contrib import admin
 from .models import Inventory, PlayerProfile, TradeOffer, TradeReceipt
 
 
+# Делает игровые профили, запасы и сделки доступными для администрирования.
 @admin.register(PlayerProfile)
 class PlayerProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "profession", "second_profession", "level", "xp", "coins")

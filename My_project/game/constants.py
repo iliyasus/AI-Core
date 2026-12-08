@@ -1,5 +1,6 @@
 from .models import Inventory, Profession
 
+# Стартовый набор ресурсов, который копируется в инвентарь нового игрока.
 INITIAL_INVENTORY = {
     Inventory.Resource.HERBS: 5,
     Inventory.Resource.ORE: 2,
@@ -27,6 +28,7 @@ INITIAL_INVENTORY = {
     Inventory.Resource.EGGS: 0,
 }
 
+# Данные карточек профессий и действия, доступные каждой из них.
 PROFESSION_DETAILS = {
     Profession.HERBALIST: {
         "icon": "🌿",
@@ -113,6 +115,7 @@ PROFESSION_DETAILS = {
     },
 }
 
+# Профессия, связанная с каждым ресурсом: используется при фильтрации обмена.
 RESOURCE_PROFESSIONS = {
     Inventory.Resource.HERBS: Profession.HERBALIST,
     Inventory.Resource.MUSHROOMS: Profession.HERBALIST,
@@ -140,6 +143,7 @@ RESOURCE_PROFESSIONS = {
     Inventory.Resource.EGGS: Profession.COOK,
 }
 
+# Значки ресурсов, отправляемые клиенту вместе с игровым состоянием.
 RESOURCE_ICONS = {
     Inventory.Resource.HERBS: "🌙",
     Inventory.Resource.ORE: "⛰️",
@@ -167,6 +171,7 @@ RESOURCE_ICONS = {
     Inventory.Resource.EGGS: "🥚",
 }
 
+# Шаблоны личных поручений: цель, текст и награда за выполнение.
 PERSONAL_QUESTS = {
     "craftsman": {
         "title": "Первые шаги мастера",

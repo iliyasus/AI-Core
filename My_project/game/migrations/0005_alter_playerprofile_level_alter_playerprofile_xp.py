@@ -4,6 +4,7 @@ from django.db import migrations, models
 
 
 def reset_existing_profiles(apps, schema_editor):
+    """Переводит существующие аккаунты на новые начальные параметры персонажа."""
     database = schema_editor.connection.alias
     PlayerProfile = apps.get_model("game", "PlayerProfile")
     ProfessionAction = apps.get_model("game", "ProfessionAction")
@@ -18,6 +19,7 @@ def reset_existing_profiles(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """Устанавливает первый уровень по умолчанию и обновляет существующие профили."""
 
     dependencies = [
         ('game', '0004_playerprofile_gathering_boost_actions_and_more'),

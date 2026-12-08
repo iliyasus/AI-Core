@@ -6,6 +6,7 @@ from django.db import migrations, models
 
 
 def seed_settlement_projects(apps, schema_editor):
+    """Заполняет начальные проекты поселения и их требования к ресурсам."""
     SettlementProject = apps.get_model("game", "SettlementProject")
     ProjectRequirement = apps.get_model("game", "ProjectRequirement")
     projects = (
@@ -53,6 +54,7 @@ def seed_settlement_projects(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """Добавляет поручения, проекты поселения и таблицу вкладов игроков."""
 
     dependencies = [
         ('game', '0002_professionaction'),
