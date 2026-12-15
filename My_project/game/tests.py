@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .constants import LEVEL_REWARDS
 from .models import (
     Inventory,
     PlayerProfile,
@@ -51,6 +52,8 @@ class GameApiTests(TestCase):
         self.assertContains(page, 'id="csrf-token-form"')
         self.assertContains(page, "/static/js/app.js")
         self.assertContains(page, "<title>Пути ремесла</title>")
+        self.assertContains(page, 'id="craft-wisdom-potion-button"')
+        self.assertContains(page, 'id="level-reward-list"')
         self.assertNotContains(page, 'id="reset-demo"')
         self.assertEqual(state.status_code, 200)
         self.assertEqual(state.json()["inventory"]["herbs"], 5)
@@ -61,7 +64,9 @@ class GameApiTests(TestCase):
         self.assertEqual(state.json()["action_quota"]["remaining"], 5)
         self.assertEqual(len(state.json()["settlement_projects"]), 4)
         self.assertEqual(len(state.json()["professions"]), 10)
-        self.assertEqual(len(state.json()["resources"]), 24)
+        self.assertEqual(len(state.json()["resources"]), 25)
+        self.assertEqual(len(state.json()["level_rewards"]), len(LEVEL_REWARDS))
+        self.assertFalse(state.json()["profile"]["can_choose_third"])
         self.assertTrue(
             all(len(profession["actions"]) >= 2 for profession in state.json()["professions"])
         )
@@ -200,6 +205,147 @@ class GameApiTests(TestCase):
         self.assertEqual(unlocked_response.status_code, 200)
         self.owner_profile.refresh_from_db()
         self.assertEqual(self.owner_profile.second_profession, Profession.FISHER)
+
+    def test_third_profession_unlocks_at_level_twenty_five(self):
+        """На 25 уровне открывается третий слот, недоступный на 24 уровне."""
+        self.owner_profile.level = 24
+        self.owner_profile.second_profession = Profession.FISHER
+        self.owner_profile.save(update_fields=("level", "second_profession"))
+
+        locked_response = self.post_json(
+            reverse("choose_profession"),
+            {"profession": Profession.MINER},
+        )
+        self.assertEqual(locked_response.status_code, 400)
+        self.assertIn("25 уровне", locked_response.json()["error"])
+
+        self.owner_profile.level = 25
+        self.owner_profile.save(update_fields=("level",))
+        unlocked_response = self.post_json(
+            reverse("choose_profession"),
+            {"profession": Profession.MINER},
+        )
+
+        self.assertEqual(unlocked_response.status_code, 200)
+        self.owner_profile.refresh_from_db()
+        self.assertEqual(self.owner_profile.third_profession, Profession.MINER)
+        state = self.client.get(reverse("api_state")).json()
+        self.assertFalse(state["profile"]["can_choose_third"])
+        action_response = self.post_json(
+            reverse("perform_action"),
+            {"action": "mine_ore"},
+        )
+        self.assertEqual(action_response.status_code, 200)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.ORE), 7)
+        full_slots_response = self.post_json(
+            reverse("choose_profession"),
+            {"profession": Profession.COOK},
+        )
+        self.assertEqual(full_slots_response.status_code, 400)
+
+    def test_level_rewards_are_granted_on_each_milestone(self):
+        """Награды выдаются один раз при переходе через уровни 10–100."""
+        quest = PlayerQuest.objects.get(user=self.owner, key="craftsman")
+        quest.completed_at = timezone.now()
+        quest.save(update_fields=("completed_at",))
+        self.owner_profile.second_profession = Profession.FISHER
+        self.owner_profile.save(update_fields=("second_profession",))
+
+        for target_level, (reward_type, quantity, description) in LEVEL_REWARDS.items():
+            with self.subTest(level=target_level):
+                self.owner_profile.refresh_from_db()
+                self.owner_profile.level = target_level - 1
+                self.owner_profile.xp = self.owner_profile.xp_required - 24
+                self.owner_profile.save(update_fields=("level", "xp"))
+                ProfessionAction.objects.filter(user=self.owner).delete()
+                coins_before = self.owner_profile.coins
+                resource_before = None
+                if reward_type not in ("coins", "third_profession"):
+                    resource_before = self.quantity(self.owner, reward_type)
+
+                response = self.post_json(
+                    reverse("perform_action"),
+                    {"action": "gather_herbs"},
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(description, response.json()["message"])
+                self.owner_profile.refresh_from_db()
+                self.assertEqual(self.owner_profile.level, target_level)
+                if reward_type == "coins":
+                    self.assertEqual(self.owner_profile.coins, coins_before + quantity)
+                elif reward_type == "third_profession":
+                    state = self.client.get(reverse("api_state")).json()
+                    self.assertTrue(state["profile"]["can_choose_third"])
+                else:
+                    self.assertEqual(
+                        self.quantity(self.owner, reward_type),
+                        resource_before + quantity,
+                    )
+                if target_level == 10:
+                    coins_at_level_ten = self.owner_profile.coins
+                    repeat_response = self.post_json(
+                        reverse("perform_action"),
+                        {"action": "gather_herbs"},
+                    )
+                    self.assertEqual(repeat_response.status_code, 200)
+                    self.owner_profile.refresh_from_db()
+                    self.assertEqual(self.owner_profile.coins, coins_at_level_ten)
+
+    def test_wisdom_potion_crafting_and_use_cost_resources_and_grant_xp(self):
+        """Зелье мудрости требует алхимика и ингредиенты, а его применение тратит лимит."""
+        Inventory.objects.filter(
+            user=self.owner,
+            resource=Inventory.Resource.CRYSTALS,
+        ).update(quantity=1)
+        craft_locked_response = self.post_json(
+            reverse("perform_action"),
+            {"action": "craft_wisdom_potion"},
+        )
+        self.assertEqual(craft_locked_response.status_code, 400)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.MUSHROOMS), 2)
+
+        self.owner_profile.profession = Profession.ALCHEMIST
+        self.owner_profile.save(update_fields=("profession",))
+
+        craft_response = self.post_json(
+            reverse("perform_action"),
+            {"action": "craft_wisdom_potion"},
+        )
+
+        self.assertEqual(craft_response.status_code, 200)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.MUSHROOMS), 0)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.CRYSTALS), 0)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.WISDOM_POTIONS), 1)
+        self.owner_profile.refresh_from_db()
+        self.assertEqual(self.owner_profile.xp, 24)
+
+        use_response = self.post_json(
+            reverse("perform_action"),
+            {"action": "use_wisdom_potion"},
+        )
+
+        self.assertEqual(use_response.status_code, 200)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.WISDOM_POTIONS), 0)
+        self.owner_profile.refresh_from_db()
+        self.assertEqual(self.owner_profile.xp, 48)
+        self.assertEqual(ProfessionAction.objects.filter(user=self.owner).count(), 2)
+        quota = self.client.get(reverse("api_state")).json()["action_quota"]
+        self.assertEqual((quota["used"], quota["remaining"]), (2, 3))
+
+        unavailable_response = self.post_json(
+            reverse("perform_action"),
+            {"action": "use_wisdom_potion"},
+        )
+        self.assertEqual(unavailable_response.status_code, 400)
+        self.assertEqual(ProfessionAction.objects.filter(user=self.owner).count(), 2)
+        missing_ingredients_response = self.post_json(
+            reverse("perform_action"),
+            {"action": "craft_wisdom_potion"},
+        )
+        self.assertEqual(missing_ingredients_response.status_code, 400)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.MUSHROOMS), 0)
+        self.assertEqual(ProfessionAction.objects.filter(user=self.owner).count(), 2)
 
     def test_non_string_profession_is_rejected_as_invalid_input(self):
         """Некорректный тип профессии возвращает ошибку API, а не HTTP 500."""

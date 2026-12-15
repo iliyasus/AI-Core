@@ -144,48 +144,55 @@ function updateProfessionCard(card, profile) {
   const profession = card.dataset.profession;
   const isPrimary = profession === profile.profession;
   const isSecondary = profession === profile.second_profession;
-  const isActive = isPrimary || isSecondary;
-  const isLocked = !isActive && !profile.can_choose_second;
+  const isThird = profession === profile.third_profession;
+  const isActive = isPrimary || isSecondary || isThird;
+  const canChoose = profile.can_choose_second || profile.can_choose_third;
+  const isLocked = !isActive && !canChoose;
 
   card.classList.toggle("selected", isPrimary);
-  card.classList.toggle("chosen", isSecondary);
+  card.classList.toggle("chosen", isSecondary || isThird);
   card.classList.toggle("locked", isLocked);
 
   const tag = card.querySelector(".tag");
   tag.classList.toggle("lock", isLocked);
-  tag.textContent = isPrimary
-    ? "ОСНОВНОЕ РЕМЕСЛО"
-    : isSecondary
-      ? "ВТОРАЯ ПРОФЕССИЯ"
-      : isLocked
-        ? "ОТКРОЕТСЯ НА 5 УР."
-        : profile.second_profession
-          ? "СЛОТ ИСПОЛЬЗОВАН"
-          : "ДОСТУПНА";
+  if (isPrimary) tag.textContent = "ОСНОВНОЕ РЕМЕСЛО";
+  else if (isSecondary) tag.textContent = "ВТОРАЯ ПРОФЕССИЯ";
+  else if (isThird) tag.textContent = "ТРЕТЬЯ ПРОФЕССИЯ";
+  else if (isLocked && profile.third_profession) tag.textContent = "СЛОТЫ ЗАНЯТЫ";
+  else if (isLocked && profile.second_profession) tag.textContent = "ОТКРОЕТСЯ НА 25 УР.";
+  else if (isLocked) tag.textContent = "ОТКРОЕТСЯ НА 5 УР.";
+  else if (profile.can_choose_third) tag.textContent = "ДОСТУПНА КАК ТРЕТЬЯ";
+  else if (profile.can_choose_second) tag.textContent = "ДОСТУПНА КАК ВТОРАЯ";
+  else if (profile.second_profession) tag.textContent = "СЛОТЫ ИСПОЛЬЗОВАНЫ";
+  else tag.textContent = "ДОСТУПНА";
 
   const note = card.querySelector(".lock-copy");
-  note.textContent = isPrimary
-    ? "Это твоё стартовое ремесло."
-    : isSecondary
-      ? "Профессия освоена. Её действие доступно."
-      : isLocked
-        ? `До 5 уровня осталось ${Math.max(0, profile.xp_required - profile.xp)} опыта.`
-        : profile.second_profession
-          ? "Можно освоить только одну дополнительную профессию."
-          : "Выбери эту профессию как дополнительное ремесло.";
+  if (isPrimary) note.textContent = "Это твоё стартовое ремесло.";
+  else if (isSecondary) note.textContent = "Профессия освоена. Её действие доступно.";
+  else if (isThird) note.textContent = "Третья профессия освоена. Её действие доступно.";
+  else if (isLocked && profile.third_profession) note.textContent = "Все три слота профессий заняты.";
+  else if (isLocked && profile.second_profession) note.textContent = "Третья профессия откроется на 25 уровне.";
+  else if (isLocked) {
+    note.textContent =
+      `Вторая профессия откроется на 5 уровне. До него осталось ${Math.max(0, profile.xp_required - profile.xp)} опыта.`;
+  } else if (profile.can_choose_third) {
+    note.textContent = "Выбери эту профессию как третье ремесло.";
+  } else if (profile.can_choose_second) {
+    note.textContent = "Выбери эту профессию как второе ремесло.";
+  } else {
+    note.textContent = "Все три слота профессий заняты.";
+  }
 
   const chooseButton = card.querySelector("[data-select-profession]");
-  chooseButton.disabled = isActive || !profile.can_choose_second;
-  chooseButton.className = isActive || !profile.can_choose_second
+  chooseButton.disabled = isActive || !canChoose;
+  chooseButton.className = isActive || !canChoose
     ? "button secondary profession-choice"
     : "button profession-choice";
-  chooseButton.textContent = isPrimary
-    ? "Основная профессия"
-    : isSecondary
-      ? "Уже выбрана"
-      : profile.can_choose_second
-        ? "Выбрать профессию"
-        : "Пока недоступно";
+  if (isPrimary) chooseButton.textContent = "Основная профессия";
+  else if (isActive) chooseButton.textContent = "Уже выбрана";
+  else if (profile.can_choose_third) chooseButton.textContent = "Выбрать третью профессию";
+  else if (profile.can_choose_second) chooseButton.textContent = "Выбрать вторую профессию";
+  else chooseButton.textContent = "Пока недоступно";
 
   card.querySelectorAll("[data-profession-action]").forEach(actionButton => {
     const canPerformAction = isActive && gameState.action_quota.remaining > 0;
@@ -194,9 +201,13 @@ function updateProfessionCard(card, profile) {
   });
 }
 
-// Показывает состояние рецепта и применения зелья изобилия.
+// Показывает состояние рецептов и использования зелий.
 function renderAlchemyPanel(profile) {
-  const canCraft = [profile.profession, profile.second_profession].includes("alchemist");
+  const canCraft = [
+    profile.profession,
+    profile.second_profession,
+    profile.third_profession
+  ].includes("alchemist");
   const hasIngredients = gameState.inventory.herbs >= 2 && gameState.inventory.ore >= 1;
   const craftButton = document.getElementById("craft-button");
   craftButton.disabled = !canCraft || !hasIngredients || gameState.action_quota.remaining === 0;
@@ -207,6 +218,25 @@ function renderAlchemyPanel(profile) {
     : hasIngredients
       ? "Все компоненты есть в сумке. Зелье удвоит добычу на следующие 5 сборов."
       : "Не хватает компонентов: нужны 2 лунницы и 1 железная руда.";
+  const hasWisdomIngredients =
+    gameState.inventory.mushrooms >= 2 && gameState.inventory.crystals >= 1;
+  const craftWisdomButton = document.getElementById("craft-wisdom-potion-button");
+  craftWisdomButton.disabled =
+    !canCraft || !hasWisdomIngredients || gameState.action_quota.remaining === 0;
+  document.getElementById("wisdom-recipe-status").textContent = !canCraft
+    ? "Рецепт доступен персонажу с профессией «Алхимик»."
+    : hasWisdomIngredients
+      ? "Компоненты есть. Создание и использование зелья расходуют действия часового лимита."
+      : "Не хватает компонентов: нужны 2 лесных гриба и 1 кристалл.";
+  const wisdomPotionCount = gameState.inventory.wisdom_potions || 0;
+  const useWisdomButton = document.getElementById("use-wisdom-potion-button");
+  useWisdomButton.disabled =
+    wisdomPotionCount < 1 || gameState.action_quota.remaining === 0;
+  document.getElementById("wisdom-potion-status").textContent =
+    `Зелий мудрости в сумке: ${wisdomPotionCount}. Каждое даёт 24 опыта.`;
+  useWisdomButton.textContent = wisdomPotionCount > 0
+    ? "Выпить зелье мудрости"
+    : "Нет зелья мудрости в сумке";
   const usePotionButton = document.getElementById("use-potion-button");
   usePotionButton.disabled =
     gameState.inventory.potions < 1 || profile.gathering_boost_actions > 0;
@@ -219,6 +249,34 @@ function renderAlchemyPanel(profile) {
     profile.gathering_boost_actions > 0
       ? `Усиленных сборов осталось: ${profile.gathering_boost_actions}.`
       : `Зелий изобилия в сумке: ${gameState.inventory.potions || 0}.`;
+}
+
+// Показывает награды за пройденные и будущие уровни.
+function renderLevelRewards(rewards, profile) {
+  const list = document.getElementById("level-reward-list");
+  const cards = rewards.map(reward => {
+    const card = document.createElement("article");
+    card.className = "quest-card";
+    const heading = document.createElement("div");
+    heading.className = "quest-heading";
+    const title = document.createElement("h3");
+    title.textContent = `Уровень ${reward.level}`;
+    const status = document.createElement("span");
+    const thirdProfessionPending =
+      reward.kind === "third_profession" && !profile.third_profession;
+    status.className = reward.unlocked ? "tag" : "tag lock";
+    status.textContent = !reward.unlocked
+      ? "ВПЕРЕДИ"
+      : thirdProfessionPending
+        ? "ВЫБЕРИ ПРОФЕССИЮ"
+        : "ПОЛУЧЕНО";
+    heading.append(title, status);
+    const description = document.createElement("p");
+    description.textContent = reward.description;
+    card.append(heading, description);
+    return card;
+  });
+  list.replaceChildren(...cards);
 }
 
 // Отрисовывает все профессии, затем обновляет их состояние и панель алхимии.
@@ -558,20 +616,27 @@ function renderState(data) {
     `Опыт профессии «${profile.profession_label}»`;
   document.getElementById("dashboard-unlock").textContent = profile.can_choose_second
     ? "Достигнут 5 уровень — теперь можно выбрать вторую профессию."
-    : profile.second_profession_label
-      ? `Дополнительное ремесло: ${profile.second_profession_label}.`
-      : `До следующего уровня осталось ${profile.xp_required - profile.xp} опыта.`;
+    : profile.can_choose_third
+      ? "Достигнут 25 уровень — выбери третью профессию."
+      : profile.third_profession_label
+        ? `Все профессии выбраны: ${profile.profession_label}, ${profile.second_profession_label} и ${profile.third_profession_label}.`
+        : profile.second_profession_label
+          ? `Твои ремёсла: ${profile.profession_label} и ${profile.second_profession_label}. Третье откроется на 25 уровне.`
+          : `До следующего уровня осталось ${profile.xp_required - profile.xp} опыта.`;
   document.getElementById("level-callout-title").textContent = profile.can_choose_second
-    ? "Новый путь открыт"
-    : profile.second_profession_label
-      ? `Твои ремёсла: ${profile.profession_label} и ${profile.second_profession_label}`
+    ? "Открыта вторая профессия"
+    : profile.can_choose_third
+      ? "Открыта третья профессия"
       : `Уровень ${profile.level}: ${profile.xp_required} XP до следующего`;
   document.getElementById("level-callout-copy").textContent = profile.can_choose_second
-    ? "Выбери одно дополнительное ремесло. Оно откроет новое действие и ресурс."
-    : `Накоплено ${profile.xp} из ${profile.xp_required} XP. Для уровня 5 нужно 100 XP, затем требование растёт на 50 XP за уровень.`;
+    ? "Выбери второе ремесло и открой новые действия."
+    : profile.can_choose_third
+      ? "Выбери третье ремесло и открой новые действия."
+      : `Накоплено ${profile.xp} из ${profile.xp_required} XP. Второе ремесло открывается на 5, третье — на 25 уровне.`;
   document.getElementById("primary-profession-label").textContent = profile.profession_label;
 
   renderProfessionCards(profile, data.professions);
+  renderLevelRewards(data.level_rewards, profile);
   renderActionQuota(data.action_quota);
   renderPersonalQuests(data.personal_quests);
   renderSettlementProjects(data.settlement_projects);
@@ -628,6 +693,14 @@ document.getElementById("craft-button").addEventListener("click", () => {
 
 document.getElementById("use-potion-button").addEventListener("click", () => {
   mutate("/api/action/", { action: "use_potion" });
+});
+
+document.getElementById("craft-wisdom-potion-button").addEventListener("click", () => {
+  mutate("/api/action/", { action: "craft_wisdom_potion" });
+});
+
+document.getElementById("use-wisdom-potion-button").addEventListener("click", () => {
+  mutate("/api/action/", { action: "use_wisdom_potion" });
 });
 
 // Открытие и закрытие диалога создания торгового предложения.

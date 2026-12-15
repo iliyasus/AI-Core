@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
 
-from .constants import PERSONAL_QUESTS, PROFESSION_DETAILS
+from .constants import LEVEL_REWARDS, PERSONAL_QUESTS, PROFESSION_DETAILS
 from .models import (
     Inventory,
     PlayerProfile,
@@ -178,15 +178,35 @@ def get_settlement_project_state():
 
 
 def _award_xp(profile, amount):
-    """Начисляет опыт, повышает уровень при необходимости и сохраняет остаток XP."""
+    """Начисляет опыт, повышает уровень и выдаёт награды достигнутых рубежей."""
     profile.xp += amount
     leveled_up = False
+    earned_rewards = []
+    coins_changed = False
     while profile.xp >= profile.xp_required:
         profile.xp -= profile.xp_required
         profile.level += 1
         leveled_up = True
-    profile.save(update_fields=("level", "xp"))
-    return leveled_up
+        reward = LEVEL_REWARDS.get(profile.level)
+        if reward is None:
+            continue
+        reward_type, quantity, label = reward
+        if reward_type == "coins":
+            profile.coins += quantity
+            coins_changed = True
+        elif reward_type != "third_profession":
+            inventory = Inventory.objects.select_for_update().get(
+                user_id=profile.user_id,
+                resource=reward_type,
+            )
+            inventory.quantity += quantity
+            inventory.save(update_fields=("quantity",))
+        earned_rewards.append(label)
+    update_fields = ["level", "xp"]
+    if coins_changed:
+        update_fields.append("coins")
+    profile.save(update_fields=update_fields)
+    return leveled_up, earned_rewards
 
 
 @transaction.atomic
@@ -196,8 +216,12 @@ def perform_profession_action(user, action):
         raise GameRuleError("Неизвестное ремесленное действие.")
     if action == "craft_potion":
         return craft_potion(user)
+    if action == "craft_wisdom_potion":
+        return craft_wisdom_potion(user)
     if action == "use_potion":
         return use_gathering_potion(user)
+    if action == "use_wisdom_potion":
+        return use_wisdom_potion(user)
 
     if action not in ACTION_PROFESSIONS:
         raise GameRuleError("Неизвестное ремесленное действие.")
@@ -205,7 +229,11 @@ def perform_profession_action(user, action):
     profession, resource = ACTION_PROFESSIONS[action]
     # Блокировки не дают параллельным запросам потратить одну и ту же квоту или предмет.
     profile = PlayerProfile.objects.select_for_update().get(user=user)
-    if profession not in (profile.profession, profile.second_profession):
+    if profession not in (
+        profile.profession,
+        profile.second_profession,
+        profile.third_profession,
+    ):
         raise GameRuleError("Сначала выберите эту профессию.")
 
     _require_action_capacity(user)
@@ -216,12 +244,13 @@ def perform_profession_action(user, action):
     if profile.gathering_boost_actions:
         profile.gathering_boost_actions -= 1
         profile.save(update_fields=("gathering_boost_actions",))
-    leveled_up = _award_xp(profile, 24)
+    leveled_up, level_rewards = _award_xp(profile, 24)
     quest_reward = _increment_personal_quest(user, "craftsman")
     _record_action(user, action)
     return {
         "leveled_up": leveled_up,
         "level": profile.level,
+        "level_rewards": level_rewards,
         "resource": resource,
         "quantity": quantity,
         "quest_reward": quest_reward,
@@ -256,10 +285,88 @@ def use_gathering_potion(user):
 
 
 @transaction.atomic
+def craft_wisdom_potion(user):
+    """Создаёт зелье мудрости за грибы и кристалл, начисляя опыт."""
+    profile = PlayerProfile.objects.select_for_update().get(user=user)
+    if Profession.ALCHEMIST not in (
+        profile.profession,
+        profile.second_profession,
+        profile.third_profession,
+    ):
+        raise GameRuleError("Для создания зелий нужна профессия «Алхимик».")
+
+    mushrooms = Inventory.objects.select_for_update().get(
+        user=user,
+        resource=Inventory.Resource.MUSHROOMS,
+    )
+    crystals = Inventory.objects.select_for_update().get(
+        user=user,
+        resource=Inventory.Resource.CRYSTALS,
+    )
+    potions = Inventory.objects.select_for_update().get(
+        user=user,
+        resource=Inventory.Resource.WISDOM_POTIONS,
+    )
+    if mushrooms.quantity < 2 or crystals.quantity < 1:
+        raise GameRuleError("Для зелья мудрости нужны 2 лесных гриба и 1 кристалл.")
+
+    _require_action_capacity(user)
+    mushrooms.quantity -= 2
+    crystals.quantity -= 1
+    potions.quantity += 1
+    mushrooms.save(update_fields=("quantity",))
+    crystals.save(update_fields=("quantity",))
+    potions.save(update_fields=("quantity",))
+    leveled_up, level_rewards = _award_xp(profile, 24)
+    quest_reward = _increment_personal_quest(user, "craftsman")
+    _record_action(user, "craft_wisdom_potion")
+    return {
+        "leveled_up": leveled_up,
+        "level": profile.level,
+        "level_rewards": level_rewards,
+        "resource": Inventory.Resource.WISDOM_POTIONS,
+        "quantity": 1,
+        "quest_reward": quest_reward,
+        "message": "Зелье мудрости создано. Получено 24 опыта.",
+    }
+
+
+@transaction.atomic
+def use_wisdom_potion(user):
+    """Тратит зелье мудрости, начисляет опыт и учитывает часовой лимит."""
+    profile = PlayerProfile.objects.select_for_update().get(user=user)
+    _require_action_capacity(user)
+    potion = Inventory.objects.select_for_update().get(
+        user=user,
+        resource=Inventory.Resource.WISDOM_POTIONS,
+    )
+    if potion.quantity < 1:
+        raise GameRuleError("В сумке нет зелья мудрости.")
+
+    potion.quantity -= 1
+    potion.save(update_fields=("quantity",))
+    leveled_up, level_rewards = _award_xp(profile, 24)
+    _record_action(user, "use_wisdom_potion")
+    return {
+        "leveled_up": leveled_up,
+        "level": profile.level,
+        "level_rewards": level_rewards,
+        "resource": Inventory.Resource.WISDOM_POTIONS,
+        "quantity": 0,
+        "quest_reward": 0,
+        "message": "Зелье мудрости выпито. Получено 24 опыта.",
+    }
+
+
+@transaction.atomic
 def craft_potion(user):
     """Обменивает ингредиенты на зелье, начисляет опыт и учитывает лимит действий."""
     profile = PlayerProfile.objects.select_for_update().get(user=user)
-    if Profession.ALCHEMIST not in (profile.profession, profile.second_profession):
+    if Profession.ALCHEMIST not in (
+        profile.profession,
+        profile.second_profession,
+        profile.third_profession,
+    ):
         raise GameRuleError("Для создания зелий нужна профессия «Алхимик».")
 
     herbs = Inventory.objects.select_for_update().get(user=user, resource=Inventory.Resource.HERBS)
@@ -275,12 +382,13 @@ def craft_potion(user):
     herbs.save(update_fields=("quantity",))
     ore.save(update_fields=("quantity",))
     potions.save(update_fields=("quantity",))
-    leveled_up = _award_xp(profile, 24)
+    leveled_up, level_rewards = _award_xp(profile, 24)
     quest_reward = _increment_personal_quest(user, "craftsman")
     _record_action(user, "craft_potion")
     return {
         "leveled_up": leveled_up,
         "level": profile.level,
+        "level_rewards": level_rewards,
         "resource": Inventory.Resource.POTIONS,
         "quest_reward": quest_reward,
     }
