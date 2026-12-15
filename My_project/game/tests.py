@@ -201,6 +201,57 @@ class GameApiTests(TestCase):
         self.owner_profile.refresh_from_db()
         self.assertEqual(self.owner_profile.second_profession, Profession.FISHER)
 
+    def test_non_string_profession_is_rejected_as_invalid_input(self):
+        """Некорректный тип профессии возвращает ошибку API, а не HTTP 500."""
+        response = self.post_json(
+            reverse("choose_profession"),
+            {"profession": []},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "Выберите профессию из списка.")
+
+    def test_non_string_action_is_rejected_as_invalid_input(self):
+        """Некорректный тип действия отклоняется без изменения инвентаря."""
+        response = self.post_json(
+            reverse("perform_action"),
+            {"action": []},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), 5)
+
+    def test_non_string_project_resource_is_rejected_without_spending_items(self):
+        """Список вместо ресурса проекта не приводит к серверной ошибке."""
+        response = self.post_json(
+            reverse("contribute_project"),
+            {
+                "project_id": SettlementProject.objects.get(order=1).pk,
+                "resource": [],
+                "quantity": 1,
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.WOOD), 5)
+        self.assertEqual(SettlementContribution.objects.filter(user=self.owner).count(), 0)
+
+    def test_non_string_trade_resource_is_rejected_without_reserving_items(self):
+        """Объект вместо ресурса обмена возвращает ожидаемую ошибку валидации."""
+        response = self.post_json(
+            reverse("offers"),
+            {
+                "offered_resource": {},
+                "offered_quantity": 1,
+                "wanted_resource": Inventory.Resource.FISH,
+                "wanted_quantity": 1,
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.quantity(self.owner, Inventory.Resource.HERBS), 5)
+        self.assertEqual(TradeOffer.objects.count(), 0)
+
     def test_trade_acceptance_moves_both_resources_and_creates_private_receipts(self):
         """Успешный обмен меняет оба инвентаря и создаёт личные квитанции."""
         offer_response = self.post_json(

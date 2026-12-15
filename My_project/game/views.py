@@ -176,7 +176,7 @@ def choose_profession(request):
         return _json_error("Некорректные данные запроса.")
     profession = data.get("profession")
     valid_professions = {value for value, _ in Profession.choices}
-    if profession not in valid_professions:
+    if not isinstance(profession, str) or profession not in valid_professions:
         return _json_error("Выберите профессию из списка.")
 
     profile = get_object_or_404(PlayerProfile, user=request.user)

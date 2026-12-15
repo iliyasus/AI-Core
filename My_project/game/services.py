@@ -192,6 +192,8 @@ def _award_xp(profile, amount):
 @transaction.atomic
 def perform_profession_action(user, action):
     """Выполняет разрешённое действие профессии и обновляет ресурсы, опыт и поручение."""
+    if not isinstance(action, str):
+        raise GameRuleError("Неизвестное ремесленное действие.")
     if action == "craft_potion":
         return craft_potion(user)
     if action == "use_potion":
@@ -290,7 +292,7 @@ def contribute_to_settlement(user, project_id, resource, quantity):
     if type(project_id) is not int:
         raise GameRuleError("Обновите страницу и выберите текущий проект.")
     resource_values = {choice[0] for choice in Inventory.Resource.choices}
-    if resource not in resource_values:
+    if not isinstance(resource, str) or resource not in resource_values:
         raise GameRuleError("Выберите ресурс из списка.")
     if type(quantity) is not int or not 1 <= quantity <= 99:
         raise GameRuleError("Количество должно быть целым числом от 1 до 99.")
@@ -381,7 +383,12 @@ def contribute_to_settlement(user, project_id, resource, quantity):
 def create_trade_offer(user, offered_resource, offered_quantity, wanted_resource, wanted_quantity):
     """Проверяет обмен, резервирует предложенный ресурс и создаёт объявление."""
     resource_values = {choice[0] for choice in Inventory.Resource.choices}
-    if offered_resource not in resource_values or wanted_resource not in resource_values:
+    if (
+        not isinstance(offered_resource, str)
+        or not isinstance(wanted_resource, str)
+        or offered_resource not in resource_values
+        or wanted_resource not in resource_values
+    ):
         raise GameRuleError("Выберите ресурсы из списка.")
     if offered_resource == wanted_resource:
         raise GameRuleError("Для обмена нужно выбрать разные ресурсы.")
