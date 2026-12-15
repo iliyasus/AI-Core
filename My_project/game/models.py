@@ -25,6 +25,7 @@ class PlayerProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="player_profile")
     profession = models.CharField(max_length=20, choices=Profession.choices, default=Profession.HERBALIST)
     second_profession = models.CharField(max_length=20, choices=Profession.choices, blank=True, default="")
+    third_profession = models.CharField(max_length=20, choices=Profession.choices, blank=True, default="")
     level = models.PositiveIntegerField(default=1)
     xp = models.PositiveIntegerField(default=0)
     coins = models.PositiveIntegerField(default=24)
@@ -49,6 +50,7 @@ class Inventory(models.Model):
         ORE = "ore", "Железная руда"
         MUSHROOMS = "mushrooms", "Лесные грибы"
         POTIONS = "potions", "Зелья изобилия"
+        WISDOM_POTIONS = "wisdom_potions", "Зелья мудрости"
         FISH = "fish", "Рыба"
         SALMON = "salmon", "Лосось"
         TROUT = "trout", "Форель"

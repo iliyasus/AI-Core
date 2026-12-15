@@ -103,7 +103,7 @@
             <div class="progress-head"><strong id="level-progress-label">До следующего уровня</strong><span><span data-xp>0</span> / <span data-xp-required>100</span> опыта</span></div>
             <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="0" max="100"><span data-xp>0</span>%</progress>
             <div class="action-quota" data-action-quota aria-live="polite"></div>
-            <div class="next-unlock"><span class="unlock-icon" aria-hidden="true">✧</span><span id="dashboard-unlock">На 5 уровне откроется выбор второй профессии.</span></div>
+            <div class="next-unlock"><span class="unlock-icon" aria-hidden="true">✧</span><span id="dashboard-unlock">На 5 уровне откроется вторая профессия, на 25 — третья.</span></div>
           </section>
 
           <section class="panel" aria-labelledby="neighbors-heading">
@@ -120,7 +120,7 @@
         <div class="page-heading">
           <div class="section-intro">
             <h1 id="professions-title">Профессии поселения</h1>
-            <p class="page-subtitle">Начни с одного ремесла. Когда наберёшься опыта, сможешь освоить ещё одно — но мастера всё равно сильнее вместе.</p>
+            <p class="page-subtitle">Начни с одного ремесла, выбери второе на 5 уровне и третье на 25 уровне.</p>
           </div>
           <span class="coin-pill">Твой уровень: <span data-level>1</span></span>
         </div>
@@ -132,6 +132,14 @@
         <div class="progress-head"><strong>Опыт до следующего уровня</strong><span><span data-xp>0</span> / <span data-xp-required>100</span> XP</span></div>
         <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="0" max="100"></progress>
         <div class="action-quota" data-action-quota aria-live="polite"></div>
+
+        <section class="panel craft-panel" aria-labelledby="level-rewards-heading">
+          <div class="panel-heading">
+            <div><h2 id="level-rewards-heading">Награды за уровни</h2><p class="page-subtitle">Новые награды открываются каждые 5 уровней до 100-го.</p></div>
+            <span class="tag">10–100 УР.</span>
+          </div>
+          <div id="level-reward-list" class="quest-list"></div>
+        </section>
 
         <div class="profession-grid" id="profession-grid"></div>
 
@@ -153,6 +161,21 @@
             <div class="recipe-actions">
               <button class="button" id="craft-button" type="button" disabled>Создать зелье</button>
               <button class="button secondary" id="use-potion-button" type="button" disabled>Выпить зелье</button>
+            </div>
+          </div>
+          <div class="recipe-card">
+            <div class="recipe-main">
+              <div class="recipe-icon" aria-hidden="true">✨</div>
+              <div>
+                <div class="recipe-name">Зелье мудрости</div>
+                <div class="recipe-ingredients">Требуется: 2 лесных гриба + 1 кристалл · Результат: 1 зелье, дающее 24 опыта при использовании</div>
+                <div class="recipe-status" id="wisdom-recipe-status">Откроется, если выбрать профессию «Алхимик».</div>
+                <div class="recipe-status" id="wisdom-potion-status"></div>
+              </div>
+            </div>
+            <div class="recipe-actions">
+              <button class="button" id="craft-wisdom-potion-button" type="button" disabled>Создать зелье мудрости</button>
+              <button class="button secondary" id="use-wisdom-potion-button" type="button" disabled>Выпить зелье мудрости</button>
             </div>
           </div>
         </section>

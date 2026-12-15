@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .constants import (
     INITIAL_INVENTORY,
+    LEVEL_REWARDS,
     PROFESSION_DETAILS,
     RESOURCE_ICONS,
     RESOURCE_PROFESSIONS,
@@ -96,14 +97,30 @@ def _state_payload(user):
             "profession_label": profile.get_profession_display(),
             "second_profession": profile.second_profession,
             "second_profession_label": profile.get_second_profession_display() if profile.second_profession else "",
+            "third_profession": profile.third_profession,
+            "third_profession_label": profile.get_third_profession_display() if profile.third_profession else "",
             "level": profile.level,
             "xp": profile.xp,
             "xp_required": profile.xp_required,
             "coins": profile.coins,
             "gathering_boost_actions": profile.gathering_boost_actions,
             "can_choose_second": profile.level >= 5 and not profile.second_profession,
+            "can_choose_third": (
+                profile.level >= 25
+                and bool(profile.second_profession)
+                and not profile.third_profession
+            ),
         },
         "inventory": inventory,
+        "level_rewards": [
+            {
+                "level": level,
+                "kind": reward[0],
+                "description": reward[2],
+                "unlocked": profile.level >= level,
+            }
+            for level, reward in LEVEL_REWARDS.items()
+        ],
         "action_quota": get_action_quota(user),
         "personal_quests": get_personal_quest_state(user),
         "settlement_projects": get_settlement_project_state(),
@@ -169,6 +186,7 @@ def _json_error(message, status=400):
 
 @login_required
 @require_POST
+@transaction.atomic
 def choose_profession(request):
     """Проверяет условия и сохраняет единственную дополнительную профессию."""
     data = _read_json(request)
@@ -176,20 +194,36 @@ def choose_profession(request):
         return _json_error("Некорректные данные запроса.")
     profession = data.get("profession")
     valid_professions = {value for value, _ in Profession.choices}
-    if profession not in valid_professions:
+    if not isinstance(profession, str) or profession not in valid_professions:
         return _json_error("Выберите профессию из списка.")
 
-    profile = get_object_or_404(PlayerProfile, user=request.user)
-    if profile.level < 5:
-        return _json_error("Вторая профессия откроется на 5 уровне.")
-    if profile.second_profession:
-        return _json_error("Дополнительная профессия уже выбрана.")
-    if profession == profile.profession:
-        return _json_error("Эта профессия уже является основной.")
-
-    profile.second_profession = profession
-    profile.save(update_fields=("second_profession",))
-    return JsonResponse({"message": f"Вы выбрали профессию «{profile.get_second_profession_display()}»."})
+    profile = get_object_or_404(
+        PlayerProfile.objects.select_for_update(),
+        user=request.user,
+    )
+    if profession in (
+        profile.profession,
+        profile.second_profession,
+        profile.third_profession,
+    ):
+        return _json_error("Эта профессия уже выбрана.")
+    if not profile.second_profession:
+        if profile.level < 5:
+            return _json_error("Вторая профессия откроется на 5 уровне.")
+        profile.second_profession = profession
+        profile.save(update_fields=("second_profession",))
+        slot = "вторую"
+    elif not profile.third_profession:
+        if profile.level < 25:
+            return _json_error("Третья профессия откроется на 25 уровне.")
+        profile.third_profession = profession
+        profile.save(update_fields=("third_profession",))
+        slot = "третью"
+    else:
+        return _json_error("Все три слота профессий уже заняты.")
+    return JsonResponse(
+        {"message": f"Вы выбрали {slot} профессию «{dict(Profession.choices)[profession]}»."}
+    )
 
 
 @login_required
@@ -218,6 +252,8 @@ def perform_action(request):
         message = "Действие выполнено. Получено 24 опыта."
     if result["leveled_up"]:
         message = f"Уровень повышен до {result['level']}! {message}"
+    if result.get("level_rewards"):
+        message += f" Награда за уровень: {', '.join(result['level_rewards'])}."
     if result["quest_reward"]:
         message += f" Личное поручение завершено: +{result['quest_reward']} монет."
     return JsonResponse({"message": message, "leveled_up": result["leveled_up"]})

@@ -6,6 +6,7 @@ INITIAL_INVENTORY = {
     Inventory.Resource.ORE: 2,
     Inventory.Resource.MUSHROOMS: 2,
     Inventory.Resource.POTIONS: 1,
+    Inventory.Resource.WISDOM_POTIONS: 0,
     Inventory.Resource.FISH: 5,
     Inventory.Resource.WOOD: 5,
     Inventory.Resource.SALMON: 0,
@@ -26,6 +27,29 @@ INITIAL_INVENTORY = {
     Inventory.Resource.FLAX: 0,
     Inventory.Resource.BERRIES: 0,
     Inventory.Resource.EGGS: 0,
+}
+
+# Награды автоматически выдаются при переходе через соответствующий уровень.
+LEVEL_REWARDS = {
+    10: ("coins", 50, "50 монет"),
+    15: (Inventory.Resource.WISDOM_POTIONS, 1, "1 зелье мудрости"),
+    20: (Inventory.Resource.POTIONS, 2, "2 зелья изобилия"),
+    25: ("third_profession", 1, "Выбор третьей профессии"),
+    30: ("coins", 100, "100 монет"),
+    35: (Inventory.Resource.WISDOM_POTIONS, 2, "2 зелья мудрости"),
+    40: ("coins", 150, "150 монет"),
+    45: (Inventory.Resource.POTIONS, 3, "3 зелья изобилия"),
+    50: ("coins", 200, "200 монет"),
+    55: (Inventory.Resource.WISDOM_POTIONS, 3, "3 зелья мудрости"),
+    60: ("coins", 250, "250 монет"),
+    65: (Inventory.Resource.POTIONS, 4, "4 зелья изобилия"),
+    70: ("coins", 300, "300 монет"),
+    75: (Inventory.Resource.WISDOM_POTIONS, 4, "4 зелья мудрости"),
+    80: ("coins", 350, "350 монет"),
+    85: (Inventory.Resource.POTIONS, 5, "5 зелий изобилия"),
+    90: ("coins", 400, "400 монет"),
+    95: (Inventory.Resource.WISDOM_POTIONS, 5, "5 зелий мудрости"),
+    100: ("coins", 500, "500 монет"),
 }
 
 # Данные карточек профессий и действия, доступные каждой из них.
@@ -121,6 +145,7 @@ RESOURCE_PROFESSIONS = {
     Inventory.Resource.MUSHROOMS: Profession.HERBALIST,
     Inventory.Resource.ORE: Profession.MINER,
     Inventory.Resource.COAL: Profession.MINER,
+    Inventory.Resource.WISDOM_POTIONS: Profession.ALCHEMIST,
     Inventory.Resource.MANDRAKE: Profession.ALCHEMIST,
     Inventory.Resource.CRYSTALS: Profession.ALCHEMIST,
     Inventory.Resource.POTIONS: Profession.ALCHEMIST,
@@ -149,6 +174,7 @@ RESOURCE_ICONS = {
     Inventory.Resource.ORE: "⛰️",
     Inventory.Resource.MUSHROOMS: "🍄",
     Inventory.Resource.POTIONS: "🧪",
+    Inventory.Resource.WISDOM_POTIONS: "✨",
     Inventory.Resource.FISH: "🐟",
     Inventory.Resource.SALMON: "🐠",
     Inventory.Resource.TROUT: "🎣",
