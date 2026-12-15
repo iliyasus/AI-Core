@@ -8,7 +8,6 @@
 
 ```powershell
 py -m venv .venv
-pip install -r ".\My_project\requirements.txt" (если нету)
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe manage.py migrate
 .\.venv\Scripts\python.exe main.py
@@ -52,7 +51,8 @@ pip install -r ".\My_project\requirements.txt" (если нету)
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py check
-.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py test game
+.\.venv\Scripts\python.exe -m unittest discover -s . -p test_main.py -v
 ```
 
-Перед сдачей проверьте сценарии из файла [Проверка_сценариев.txt](Проверка_сценариев.txt).
+Перед сдачей проверьте сценарии из файлов [Проверка_сценариев.txt](Проверка_сценариев.txt) и [План_демонстрации_экзамен.txt](План_демонстрации_экзамен.txt).
