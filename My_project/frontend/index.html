@@ -7,18 +7,21 @@
   <meta name="theme-color" content="#f5f4ed">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>Пути ремесла</title>
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261219-4">
 </head>
 <body>
   <div class="app-shell">
     <!-- Боковая панель отвечает за навигацию, краткий профиль и выход из аккаунта. -->
     <aside class="sidebar" aria-label="Основная навигация">
       <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>Пути ремесла</span></div>
-      <div class="nav-label">Поселение Миролесье</div>
+      <div class="nav-label" id="sidebar-settlement">Деревня новичков</div>
       <nav class="nav-list">
         <button class="nav-button" type="button" data-view="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span>Обзор</button>
         <button class="nav-button" type="button" data-view="professions"><span class="nav-icon" aria-hidden="true">✿</span>Профессии</button>
         <button class="nav-button" type="button" data-view="market"><span class="nav-icon" aria-hidden="true">⇄</span>Обмен</button>
+        <button class="nav-button" type="button" data-view="health"><span class="nav-icon" aria-hidden="true">✚</span>Здоровье</button>
+        <button class="nav-button" type="button" data-view="battle"><span class="nav-icon" aria-hidden="true">⚔</span>Соревнования</button>
+        <button class="nav-button" type="button" data-view="ranking"><span class="nav-icon" aria-hidden="true">★</span>Рейтинг</button>
       </nav>
       <div class="sidebar-note">
         <strong>В Миролесье каждый нужен</strong>
@@ -26,7 +29,7 @@
       </div>
       <div class="user-chip">
         <div class="avatar" aria-hidden="true">B</div>
-        <div><div class="user-name">Balabay Iliyas</div><div class="user-rank">Травник · уровень <span data-level>1</span></div></div>
+        <div><div class="user-name">Игрок</div><div class="user-rank">Травник · уровень <span data-level>1</span></div></div>
       </div>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
@@ -39,7 +42,7 @@
       <header class="topbar">
         <div class="breadcrumbs">Миролесье <span aria-hidden="true">/</span> <strong id="crumb-title">Обзор</strong></div>
         <div class="top-actions">
-          <span class="season-pill"><span aria-hidden="true">☼</span> Сезон туманных трав</span>
+          <span class="season-pill" id="season-name">Загрузка сезона…</span>
           <span class="coin-pill"><span aria-hidden="true">◈</span><span data-coins>24</span> монеты</span>
         </div>
       </header>
@@ -54,7 +57,7 @@
         <div class="welcome-banner">
           <div class="banner-copy">
             <div class="eyebrow">Твой путь в Миролесье</div>
-            <h1 id="overview-title">Добро пожаловать, Balabay Iliyas</h1>
+            <h1 id="overview-title">Добро пожаловать!</h1>
             <p>Твоё ремесло нужно поселению. Загляни к соседям — здесь каждому найдётся дело.</p>
             <button class="button" type="button" data-go="professions">Продолжить путь <span aria-hidden="true">→</span></button>
           </div>
@@ -73,6 +76,55 @@
           <div class="stat-card"><div class="stat-icon" aria-hidden="true">✧</div><div><div class="stat-value"><span data-level>1</span> ур.</div><div class="stat-label">Путь <span id="primary-profession-label">травника</span></div></div></div>
         </div>
 
+        <section class="panel craft-panel" aria-labelledby="village-heading">
+          <div class="panel-heading">
+            <div><h2 id="village-heading">Твоё поселение</h2><p class="page-subtitle" id="settlement-current"></p></div>
+            <span class="tag">ЖИТЕЛИ И ПРОЕКТЫ</span>
+          </div>
+          <p class="page-subtitle" id="settlement-progress"></p>
+          <form id="settlement-join-form" class="settlement-form">
+            <label for="settlement-select">Переехать в поселение</label>
+            <select class="select-input" id="settlement-select" required></select>
+            <button class="button secondary" type="submit">Переехать</button>
+          </form>
+          <form id="settlement-create-form" class="settlement-form">
+            <label for="settlement-name">Создать поселение (с 75 уровня)</label>
+            <input class="form-input" id="settlement-name" maxlength="50" placeholder="Например, 42 или Nb" required>
+            <button class="button" type="submit">Создать</button>
+          </form>
+          <p class="page-subtitle" id="season-details"></p>
+        </section>
+        <section class="panel craft-panel" aria-labelledby="treasury-heading">
+          <div class="panel-heading"><h2 id="treasury-heading">Мэр и казна</h2></div>
+          <p id="treasury-status" class="page-subtitle"></p>
+          <p id="mayor-status" class="page-subtitle"></p>
+          <button type="button" class="button secondary" id="mint-coins">Отчеканить 5 монет за 1 золото</button>
+          <form id="treasury-donate-form" class="settlement-form">
+            <label for="treasury-donation">Добровольный вклад в казну</label>
+            <input id="treasury-donation" class="form-input" type="number" min="1" max="1000000000" value="1" required>
+            <button type="submit" class="button secondary">Внести монеты</button>
+          </form>
+          <form id="npc-sale-form" class="settlement-form">
+            <label for="npc-sale-resource">Продать товар скупщику</label>
+            <select id="npc-sale-resource" class="select-input" required></select>
+            <input id="npc-sale-quantity" class="form-input" type="number" min="1" max="10000" value="1" required aria-label="Количество товара">
+            <button type="submit" class="button secondary">Продать</button>
+          </form>
+          <p id="npc-sale-price" class="page-subtitle"></p>
+          <form id="npc-gear-sale-form" class="settlement-form craft-form">
+            <div class="form-field">
+              <label for="npc-gear-type">Продать снаряжение скупщику</label>
+              <select id="npc-gear-type" class="select-input"></select>
+            </div>
+            <div class="form-field">
+              <label for="npc-gear-items">Предметы одного вида (для нескольких удерживайте Ctrl)</label>
+              <select id="npc-gear-items" class="select-input" multiple size="4"></select>
+            </div>
+            <button type="submit" class="button secondary">Продать выбранное</button>
+          </form>
+          <p id="npc-gear-price" class="page-subtitle"></p>
+        </section>
+
         <div class="content-grid mission-grid">
           <section class="panel" aria-labelledby="personal-quests-heading">
             <div class="panel-heading">
@@ -83,7 +135,7 @@
           </section>
           <section class="panel" aria-labelledby="settlement-projects-heading">
             <div class="panel-heading">
-              <div><h2 id="settlement-projects-heading">Восстановление Миролесья</h2><p class="page-subtitle">Общие проекты открываются по очереди.</p></div>
+              <div><h2 id="settlement-projects-heading">Проекты поселения</h2><p class="page-subtitle">Выполняйте проекты вместе; с 50 уровня доступны два, со 100 — три.</p></div>
               <span class="tag">ОБЩИЙ ПРОГРЕСС</span>
             </div>
             <div id="settlement-projects" class="settlement-project-list"></div>
@@ -122,14 +174,14 @@
             <h1 id="professions-title">Профессии поселения</h1>
             <p class="page-subtitle">Начни с одного ремесла, выбери второе на 5 уровне и третье на 25 уровне.</p>
           </div>
-          <span class="coin-pill">Твой уровень: <span data-level>1</span></span>
+          <span class="coin-pill">Основная профессия: уровень <span data-level>1</span></span>
         </div>
 
         <div class="level-callout">
           <span class="callout-icon" aria-hidden="true">✧</span>
           <div><strong id="level-callout-title">Начни ремесленный путь</strong><p id="level-callout-copy">Развивай профессию и набирай опыт.</p></div>
         </div>
-        <div class="progress-head"><strong>Опыт до следующего уровня</strong><span><span data-xp>0</span> / <span data-xp-required>100</span> XP</span></div>
+        <div class="progress-head"><strong>Опыт основной профессии</strong><span><span data-xp>0</span> / <span data-xp-required>100</span> XP</span></div>
         <progress class="progress-track" data-xp-progress aria-label="Опыт до следующего уровня" value="0" max="100"></progress>
         <div class="action-quota" data-action-quota aria-live="polite"></div>
 
@@ -138,10 +190,60 @@
             <div><h2 id="level-rewards-heading">Награды за уровни</h2><p class="page-subtitle">Новые награды открываются каждые 5 уровней до 100-го.</p></div>
             <span class="tag">10–100 УР.</span>
           </div>
+          <label for="reward-profession">Профессия</label>
+          <select id="reward-profession"></select>
           <div id="level-reward-list" class="quest-list"></div>
+          <button class="button secondary reward-toggle" id="level-reward-toggle" type="button" aria-expanded="false" aria-controls="level-reward-list">Показать все награды</button>
         </section>
 
         <div class="profession-grid" id="profession-grid"></div>
+        <section class="panel craft-panel" aria-labelledby="forge-heading">
+          <div class="panel-heading"><h2 id="forge-heading">Кузница</h2></div>
+          <p class="page-subtitle">Создание доступно кузнецу и приносит 48 XP. Предметы имеют собственную прочность.</p>
+          <form id="forge-form" class="settlement-form craft-form">
+            <div class="form-field">
+              <label for="forge-recipe">Предмет</label>
+              <select id="forge-recipe" class="select-input" required></select>
+            </div>
+            <div class="form-field">
+              <label for="forge-gem">Камень для украшения</label>
+              <select id="forge-gem" class="select-input"></select>
+            </div>
+            <label class="checkbox-field"><input id="forge-reinforced" type="checkbox"> Укрепить: +2 крепкого древа, +10 использований</label>
+            <button type="submit" class="button">Создать</button>
+          </form>
+          <p id="forge-details" class="page-subtitle"></p>
+        </section>
+
+        <section class="panel craft-panel" aria-labelledby="enchant-heading">
+          <div class="panel-heading"><h2 id="enchant-heading">Мастерская чародея</h2></div>
+          <p class="page-subtitle">Для каждого зачарования чародей расходует аметист и одно использование надетого посоха и получает 48 XP. Эффект усиливает оружие и инструменты, украшения дают +5 здоровья, одежда снижает риск болезни с 5% до 3%. Прочность: +10 использований.</p>
+          <form id="enchant-own-form" class="settlement-form craft-form">
+            <div class="form-field">
+              <label for="enchant-item">Мой предмет</label>
+              <select id="enchant-item" required></select>
+            </div>
+            <div class="form-field">
+              <label for="enchant-effect">Чары</label>
+              <select id="enchant-effect"><option value="effect">Основной эффект</option><option value="durability">Прочность</option></select>
+            </div>
+            <button type="submit" class="button">Зачаровать самому</button>
+          </form>
+          <form id="enchant-offer-form" class="settlement-form craft-form">
+            <div class="form-field">
+              <label for="enchant-offer-effect">Услуга</label>
+              <select id="enchant-offer-effect"><option value="effect">Основной эффект</option><option value="durability">Прочность</option></select>
+            </div>
+            <div class="form-field">
+              <label for="enchant-price">Цена в монетах</label>
+              <input id="enchant-price" type="number" min="1" max="1000000000" value="10" required>
+            </div>
+            <button type="submit" class="button secondary">Предложить услугу</button>
+          </form>
+          <h3>Услуги чародеев</h3>
+          <p class="page-subtitle">Выбери свой предмет: он останется у тебя. Ресурсы и действие расходует чародей. Налог с исполнителя — 5%.</p>
+          <div id="enchant-offers" class="quest-list"></div>
+        </section>
 
         <section class="panel craft-panel" aria-labelledby="recipe-heading">
           <div class="panel-heading">
@@ -175,9 +277,120 @@
             </div>
             <div class="recipe-actions">
               <button class="button" id="craft-wisdom-potion-button" type="button" disabled>Создать зелье мудрости</button>
+              <label for="wisdom-profession">Опыт для профессии</label>
+              <select id="wisdom-profession"></select>
               <button class="button secondary" id="use-wisdom-potion-button" type="button" disabled>Выпить зелье мудрости</button>
             </div>
           </div>
+        </section>
+      </section>
+
+      <section class="page" id="view-health" aria-labelledby="health-title">
+        <div class="page-heading"><div><h1 id="health-title">Здоровье и поддержка</h1>
+          <p class="page-subtitle">Доктор лечит болезни и раны, повар готовит еду, ремесленники снабжают воинов.</p>
+        </div></div>
+        <div class="action-quota" data-action-quota aria-live="polite"></div>
+        <section class="panel craft-panel" aria-labelledby="health-status-title">
+          <div class="panel-heading"><h2 id="health-status-title">Твоё состояние</h2></div>
+          <p id="health-status" class="page-subtitle"></p>
+          <div class="settlement-form">
+            <button type="button" class="button secondary" data-support="use_food">Съесть еду</button>
+            <button type="button" class="button secondary" data-support="use_medicine">Принять лекарство</button>
+            <button type="button" class="button secondary" data-support="use_luck_potion">Выпить зелье удачи</button>
+          </div>
+          <p id="luck-status" class="page-subtitle"></p>
+        </section>
+        <section class="panel craft-panel" aria-labelledby="meals-title">
+          <div class="panel-heading"><h2 id="meals-title">Блюда и напитки</h2></div>
+          <p id="meal-effects" class="page-subtitle"></p>
+          <div id="meal-list" class="quest-list"></div>
+        </section>
+        <section class="panel craft-panel" aria-labelledby="doctor-title">
+          <div class="panel-heading"><h2 id="doctor-title">Лечение жителей</h2></div>
+          <p class="page-subtitle">Доктор расходует лекарство: +20 здоровья и лечение болезни. В битве каждый доктор может лечить один раз.</p>
+          <form id="treat-form" class="settlement-form">
+            <label for="treat-target">Житель поселения</label>
+            <select id="treat-target" class="select-input" required></select>
+            <button class="button" type="submit">Лечить</button>
+          </form>
+        </section>
+        <section class="panel craft-panel" aria-labelledby="diagnosis-title">
+          <div class="panel-heading"><h2 id="diagnosis-title">Практика доктора</h2></div>
+          <p class="page-subtitle">Осмотри виртуального пациента и выбери диагноз. Верный ответ приносит 24 опыта; любой ответ расходует действие.</p>
+          <p id="diagnosis-symptoms" class="page-subtitle"></p>
+          <button type="button" class="button secondary reward-toggle" data-support="diagnosis_start">Осмотреть пациента</button>
+          <form id="diagnosis-form" class="settlement-form">
+            <label for="diagnosis-choice">Диагноз</label>
+            <select id="diagnosis-choice" class="select-input" required>
+              <option value="">Выберите диагноз</option>
+              <option value="cold">Простуда</option>
+              <option value="fever">Лихорадка</option>
+              <option value="fatigue">Переутомление</option>
+            </select>
+            <button type="submit" class="button">Поставить диагноз</button>
+          </form>
+        </section>
+        <section class="panel craft-panel" aria-labelledby="warrior-training-title">
+          <div class="panel-heading"><h2 id="warrior-training-title">Подготовка воина</h2></div>
+          <p id="warrior-training" class="page-subtitle"></p>
+          <div class="settlement-form">
+            <button type="button" class="button secondary" data-train="strength">Тренировать силу</button>
+            <button type="button" class="button secondary" data-train="health">Тренировать здоровье</button>
+            <button type="button" class="button secondary" data-support="equip">Надеть снаряжение</button>
+            <button type="button" class="button secondary" data-support="prepare_potion">Подготовить боевое зелье</button>
+          </div>
+        </section>
+        <section class="panel craft-panel" aria-labelledby="gear-title">
+          <div class="panel-heading"><h2 id="gear-title">Снаряжение</h2></div>
+          <p class="page-subtitle">Сними предмет перед обменом. Сломанные предметы исчезают после последнего использования.</p>
+          <form id="prepare-clothing-form" class="settlement-form">
+            <label for="prepare-clothing">Подготовить одежду из сумки</label>
+            <select id="prepare-clothing"></select><button class="button secondary" type="submit">Подготовить</button>
+          </form>
+          <div id="gear-list" class="quest-list"></div>
+        </section>
+        <section class="panel craft-panel" aria-labelledby="support-recipes-title">
+          <div class="panel-heading"><div><h2 id="support-recipes-title">Рецепты поддержки</h2>
+            <p class="page-subtitle">Ресурсы можно получить у других профессий через обмен. Создание расходует одно ремесленное действие.</p>
+          </div></div>
+          <div id="support-recipes" class="quest-list"></div>
+        </section>
+      </section>
+
+      <section class="page" id="view-battle" aria-labelledby="battle-title">
+        <div class="page-heading"><div><h1 id="battle-title">Соревнования поселений</h1>
+          <p class="page-subtitle">Турниры проходят каждые 15 дней. Воины ходят по очереди; через час без действия ход пропускается.</p>
+        </div></div>
+        <section class="panel craft-panel" aria-label="Турнир и текущая битва">
+          <p id="battle-next" class="page-subtitle"></p>
+          <div id="battle-content" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <section class="page" id="view-ranking" aria-labelledby="ranking-title">
+        <div class="page-heading">
+          <div class="section-intro">
+            <h1 id="ranking-title">Рейтинг поселений</h1>
+            <p class="page-subtitle">Обновляется при открытии рейтинга и после твоих действий.</p>
+          </div>
+        </div>
+        <section class="panel craft-panel" aria-labelledby="all-time-ranking-title">
+          <div class="panel-heading">
+            <div><h2 id="all-time-ranking-title">За всё время</h2><p class="page-subtitle">Место определяется уровнем поселения, делённым на текущее число жителей. Пустые поселения — в конце.</p></div>
+          </div>
+          <div class="ranking-scroll"><table class="ranking-table">
+            <thead><tr><th>Место</th><th>Поселение</th><th>Уровень</th><th>Жители</th><th>Уровень на жителя</th></tr></thead>
+            <tbody id="ranking-all-time"></tbody>
+          </table></div>
+        </section>
+        <section class="panel craft-panel" aria-labelledby="monthly-ranking-title">
+          <div class="panel-heading">
+            <div><h2 id="monthly-ranking-title">За месяц</h2><p class="page-subtitle">1 внесённый в проекты ресурс = 1 опыт. Месяц считается по времени Алматы; пустые поселения — в конце.</p></div>
+          </div>
+          <div class="ranking-scroll"><table class="ranking-table">
+            <thead><tr><th>Место</th><th>Поселение</th><th>Уровень</th><th>Жители</th><th>Опыт за месяц</th></tr></thead>
+            <tbody id="ranking-monthly"></tbody>
+          </table></div>
         </section>
       </section>
 
@@ -210,7 +423,7 @@
             </section>
             <section class="panel tip-panel">
               <h2>Обмен помогает всем</h2>
-              <p>В Миролесье работают десять ремёсел: от земледелия и охоты до ткачества, строительства и алхимии.</p>
+              <p>Ремесленники обеспечивают соседей ресурсами, лекарствами, едой и снаряжением.</p>
             </section>
             <section class="panel trade-history">
               <div class="panel-heading">
@@ -239,7 +452,7 @@
       </div>
       <div class="form-row">
         <label for="offer-amount">Количество</label>
-        <input class="form-input" id="offer-amount" type="number" min="1" max="99" value="1" required>
+        <input class="form-input" id="offer-amount" type="number" min="1" max="1000000000" value="1" required>
       </div>
       <div class="form-row">
         <label for="offer-want">Хочу взамен</label>
@@ -247,7 +460,7 @@
       </div>
       <div class="form-row">
         <label for="offer-want-amount">Количество взамен</label>
-        <input class="form-input" id="offer-want-amount" type="number" min="1" max="99" value="1" required>
+        <input class="form-input" id="offer-want-amount" type="number" min="1" max="1000000000" value="1" required>
       </div>
       <div class="dialog-actions">
         <button class="button secondary" id="cancel-dialog" type="button">Отмена</button>
@@ -260,7 +473,7 @@
   <output class="toast" id="toast" aria-live="polite"></output>
 
   <!-- Подключает обработчики интерфейса после разметки всех игровых разделов. -->
-  <script src="{% static 'js/app.js' %}"></script>
+  <script src="{% static 'js/app.js' %}?v=20261219-12"></script>
 </body>
 </html>
         
